@@ -65,6 +65,26 @@ results here are recent and not yet peer reviewed.
   CYP2C9 and HLA-B genotypes and phenytoin dosing*, Clin Pharmacol Ther.
   https://doi.org/10.1038/clpt.2014.159
 
+## The toll: shared stress response (notebook 13)
+
+- Suciu I, Delp J, Gutbier S, et al. 2023, *Definition of the
+  neurotoxicity-associated metabolic signature triggered by berberine and other
+  respiratory chain inhibitors*, Antioxidants.
+  https://doi.org/10.3390/antiox13010049
+- Fredriksson L, Wink S, Herpers B, et al. 2014, *Drug-induced endoplasmic
+  reticulum and oxidative stress responses independently sensitize toward
+  TNF-alpha-mediated hepatotoxicity*, Toxicological Sciences.
+  https://doi.org/10.1093/toxsci/kfu072
+- Wu KC, Cui JY, Klaassen CD 2012, *Effect of graded Nrf2 activation on phase-I
+  and -II drug metabolizing enzymes and transporters in mouse liver*, PLoS ONE.
+  https://doi.org/10.1371/journal.pone.0039006
+- Kreß JKC, Jessen C, Hufnagel A, et al. 2023, *The integrated stress response
+  effector ATF4 is an obligatory metabolic activator of NRF2*, Cell Reports.
+  https://doi.org/10.1016/j.celrep.2023.112724
+- Kaufmann et al. 2026, *A biological-response compound representation allows
+  chemical perturbation prediction across cell lines* (BioPert).
+  https://doi.org/10.64898/2026.09.28.755146 (preprint)
+
 ## Data
 
 - Tahoe-100M: a giga-scale single-cell perturbation atlas.

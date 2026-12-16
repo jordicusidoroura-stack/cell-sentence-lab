@@ -29,6 +29,7 @@ in five steps, and each notebook is a step in it.
 | 3 | You can partly detect when you have left the envelope, but not reliably | novelty ratio 4.56 noiseless, 1.22 under realistic noise | 10 |
 | 4 | On a real compound this is clinically unsafe, not merely inaccurate | 89% and 71% of truly toxic patients reported as in range | 11 |
 | 5 | It is an information problem, not a data problem | 4x the data buys 4.6 points; one measurement buys 19 | 12 |
+| 6 | Much of what a drug does to a cell is the generic cost of handling it, and chemistry predicts that part and not the specific one | chemistry tracks toll magnitude at r = 0.99 and target response at r = 0.00 | 13 |
 
 The conclusion that follows is a research question rather than a result:
 **what is the smallest measurement of a particular system that replaces a large
@@ -62,7 +63,7 @@ run. Full criteria and the state of the published evidence are in
 | H9 | The model knows when it does not know | 10 | laptop | **measured here: conditional** |
 
 **Notebooks with results** (all run, all reproducible on a laptop): 01, 02,
-05, 10, 11, 12. These carry the argument in section 0.
+05, 10, 11, 12, 13. These carry the argument in section 0.
 
 **Notebooks that are scaffolds** (written, never executed against the real
 model, because they need a GPU the author does not have): 03, 04, 06, 07, 08,
@@ -344,6 +345,7 @@ three hours. [docs/glossary.md](docs/glossary.md) assumes no background.
 | `evaluate.py` | Replicate aggregation and multi-metric scoring |
 | `domain.py` | Applicability domain estimators and threshold calibration |
 | `toy.py` | Synthetic transcriptomics, single and combination perturbations |
+| `toll.py` | Responses split into a chemistry-driven toll and a chemistry-blind target |
 | `pk.py` | Pharmacokinetic simulator, verified against its closed form |
 | `phenytoin.py` | A real compound, with published and cited parameters |
 | `compare.py` | The mechanism-versus-learning harness |
