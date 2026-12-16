@@ -196,61 +196,85 @@ class CellGemmaRunner:
 
 @dataclass(frozen=True)
 class SeriesCompound:
-    """One compound of the structure-versus-pharmacology series."""
+    """One arm of the structure-versus-pharmacology series.
+
+    ``text_overlap_to_reference`` is the Jaccard overlap of 4-grams of
+    characters between this SMILES and the reference's. It is the confound: a
+    model that keys on literal string similarity produces an ordering that
+    tracks this number, and nothing else needs explaining.
+    """
 
     key: str
     name: str
     smiles: str
     source: str
     tanimoto_to_reference: float
+    text_overlap_to_reference: float
     has_pharmacophore: bool
+    same_molecule_as_reference: bool
     note: str
 
 
-# A graded series would only ask "does the output move when the molecule moves?".
-# This series asks a sharper question, because structure and pharmacology come
-# apart in it. Tanimoto is Morgan radius 2, 2048 bits, against panobinostat,
-# computed in this repository; the two approved drugs' SMILES are ChEMBL's.
+# Three quantities that usually travel together are pulled apart here:
+# molecular identity, structural similarity, and similarity as *text*.
 #
-#   panobinostat-acid  structurally almost identical (0.827), pharmacophore GONE
-#   vorinostat         structurally remote (0.190), SAME pharmacophore and class
-#   aspirin            remote (0.143), unrelated in every respect
+#   arm                    Tanimoto  text   same molecule  pharmacophore
+#   same_molecule_rewritten   1.000  0.093       YES            present
+#   pharmacophore_removed     0.827  0.833       no             GONE
+#   same_class_other_scaffold 0.190  0.113       no             present
+#   unrelated                 0.143  0.104       no             absent
 #
-# So the two hypotheses make OPPOSITE predictions for two of the four arms:
+# The rewritten arm is the control that settles it. It is panobinostat --
+# identical InChIKey, Tanimoto 1.000, E-alkene intact -- written by walking the
+# molecular graph from a different starting atom. As text it is the LEAST
+# similar arm of all, below even aspirin. So:
 #
-#   reads the string        -> acid stays close; vorinostat is as far as aspirin
-#   reads the pharmacology  -> vorinostat stays close; acid falls away
+#   keys on characters  -> the rewrite scores like the unrelated arms
+#   has any molecular representation -> the rewrite scores near the noise floor
 #
-# An experiment whose outcomes are opposite under the two explanations is worth
-# running. One whose outcomes merely differ in degree is not.
+# Note also that vorinostat and aspirin have nearly the same text overlap
+# (0.113 against 0.104). Any gap between those two arms cannot be character
+# similarity, whatever else it is.
 STRUCTURE_VS_PHARMACOLOGY = (
     SeriesCompound(
         "reference", "Panobinostat",
         "Cc1[nH]c2ccccc2c1CCNCc1ccc(/C=C/C(=O)NO)cc1",
-        "ChEMBL483254", 1.000, True,
+        "ChEMBL483254", 1.000, 1.000, True, True,
         "HDAC inhibitor, approved 2015. The arm every other arm is scored against.",
+    ),
+    SeriesCompound(
+        "same_molecule_rewritten", "Panobinostat, rewritten",
+        r"C(/C(NO)=O)=C\c1ccc(CNCCc2c(C)[nH]c3ccccc32)cc1",
+        "constructed here", 1.000, 0.093, True, True,
+        "The same molecule, written by traversing the graph from a different "
+        "atom: identical InChIKey (FPOHNWQLNRZRFC-ZHACJKMWSA-N), identical "
+        "formula, E-alkene preserved. Chosen from 351 valid rewritings as the "
+        "one least similar to the reference as a character string. If the "
+        "output moves here, the model cannot recognize a molecule it has "
+        "already been given.",
     ),
     SeriesCompound(
         "pharmacophore_removed", "Panobinostat carboxylic acid",
         "Cc1[nH]c2ccccc2c1CCNCc1ccc(/C=C/C(=O)O)cc1",
-        "constructed here", 0.827, False,
+        "constructed here", 0.827, 0.833, False, False,
         "One heavy atom different from the reference: the hydroxamic acid that "
-        "chelates the zinc in the HDAC active site is replaced by a carboxylic "
-        "acid. Indole, linker and E-alkene are untouched. Nearly the same "
-        "string, and the chemistry that makes the drug work is gone.",
+        "chelates the zinc in the HDAC active site becomes a carboxylic acid. "
+        "Indole, linker and E-alkene untouched. Nearly the same string, and "
+        "the chemistry that makes the drug work is gone.",
     ),
     SeriesCompound(
         "same_class_other_scaffold", "Vorinostat",
         "O=C(CCCCCCC(=O)Nc1ccccc1)NO",
-        "CHEMBL98", 0.190, True,
+        "CHEMBL98", 0.190, 0.113, True, False,
         "HDAC inhibitor, approved 2006. Same target, same mechanism, same "
-        "zinc-binding group, completely different scaffold. Barely more similar "
-        "to the reference by fingerprint than aspirin is.",
+        "zinc-binding group, completely different scaffold. Its text overlap "
+        "with the reference is within 0.01 of aspirin's, so a gap between "
+        "those two arms is not explained by characters.",
     ),
     SeriesCompound(
         "unrelated", "Aspirin",
         "CC(=O)Oc1ccccc1C(=O)O",
-        "CHEMBL25", 0.143, False,
+        "CHEMBL25", 0.143, 0.104, False, False,
         "Unrelated in structure, target and mechanism. The floor.",
     ),
 )

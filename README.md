@@ -56,7 +56,7 @@ run. Full criteria and the state of the published evidence are in
 | H1 | A cell's state survives being written as ranked gene names | 01 | laptop | lossy by construction; cost untested |
 | H2 | There is compound-specific signal above the dataset average | 02 | laptop | signal exists, mostly the average |
 | H3 | The model reads molecular structure, not compound identity | 04 | GPU | SMILES carries the signal, name does not (T4) |
-| H3b | What it reads is chemistry, not character overlap | 04b | GPU | **open** |
+| H3b | What it reads is chemistry, not character overlap | 04b | GPU | **open**; first run favours characters, control arm added |
 | H4 | Dose is used | 06 | GPU | **open** |
 | H5 | The response is context-specific | 07 | GPU | **weak** in published evidence |
 | H6 | Pretraining beats retrieval | 08 | GPU | **contested** |
@@ -307,6 +307,41 @@ a scale-free criterion cannot see a difference in scale.
 
 This notebook models DNA repair and nothing else. It is not clinical
 information and predicts nothing about any patient.
+
+
+### 4.6 The chemistry signal is real, and so far looks like string matching
+
+Notebook 04's ablation, run on a Colab T4, put the noise floor at 0.429 (the
+true prompt with the concentration written `0.50` instead of `0.5`) and the
+decoy-SMILES arm at 0.013. Masking the compound name scored 0.633, *above* the
+floor: the name matters less than reformatting a number. So the SMILES field
+carries the signal and compound identity does not.
+
+Notebook 04b asks what the model does with that field. First run:
+
+| arm | Tanimoto | text overlap | Jaccard |
+|---|---|---|---|
+| Panobinostat carboxylic acid | 0.827 | 0.833 | 0.127 |
+| Vorinostat | 0.190 | 0.113 | 0.081 |
+| Aspirin | 0.143 | 0.104 | 0.013 |
+
+The acid analogue has lost the group that makes the drug work and stayed
+closest; vorinostat kept the target, the mechanism and the zinc-binding group
+and fell away. That ordering is what string matching predicts and what
+pharmacology does not.
+
+**But character overlap does not explain all of it.** Vorinostat and aspirin
+are within 0.01 of each other in text overlap and six-fold apart in Jaccard.
+Whatever separates them is not spelling, and vorinostat is the one that shares
+the drug class.
+
+So the first run is suggestive and not conclusive, and a control was missing.
+It is now the first arm of the series: **panobinostat rewritten** — identical
+InChIKey, Tanimoto 1.000, chosen from 351 valid rewritings as the one least
+similar to the reference as text (0.093, below aspirin's 0.104). If a model
+scores the same molecule like a different compound, it has no representation of
+the molecule at all, and no reading of the other arms rescues the claim. That
+arm has not been run yet.
 
 
 ## 5. Errors found, and predictions that failed

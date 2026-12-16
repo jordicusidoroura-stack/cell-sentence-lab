@@ -111,3 +111,60 @@ def test_the_acid_analogue_is_a_matched_pair_with_the_reference():
     assert labels == ["E"], f"the E-alkene must survive the edit, got {labels}"
     assert labels == [b.GetPropsAsDict().get("_CIPCode") for b in ref.GetBonds()
                       if b.HasProp("_CIPCode")], "and match the reference"
+
+
+def test_the_rewritten_arm_is_literally_the_same_molecule():
+    """The control that settles the question, checked by InChIKey.
+
+    If this arm is not byte-for-byte the same compound as the reference, the
+    whole experiment is uninterpretable, because a difference in the output
+    could then be a difference in the molecule.
+    """
+    pytest.importorskip("rdkit")
+    from rdkit import Chem
+    by_key = {c.key: c for c in STRUCTURE_VS_PHARMACOLOGY}
+    ref = Chem.MolFromSmiles(by_key["reference"].smiles)
+    alt = Chem.MolFromSmiles(by_key["same_molecule_rewritten"].smiles)
+    assert alt is not None, "the rewritten SMILES must parse"
+    assert Chem.MolToInchiKey(alt) == Chem.MolToInchiKey(ref) == "FPOHNWQLNRZRFC-ZHACJKMWSA-N"
+    assert by_key["same_molecule_rewritten"].smiles != by_key["reference"].smiles
+
+
+def test_the_rewritten_arm_is_the_least_similar_as_text():
+    """And that is the point: identical chemistry, maximally different string.
+
+    If the rewrite were textually close to the reference, a high score for it
+    would prove nothing. It is the least similar arm of all, below aspirin.
+    """
+    by_key = {c.key: c for c in STRUCTURE_VS_PHARMACOLOGY}
+    rewritten = by_key["same_molecule_rewritten"].text_overlap_to_reference
+    others = [c.text_overlap_to_reference for c in STRUCTURE_VS_PHARMACOLOGY
+              if c.key not in ("reference", "same_molecule_rewritten")]
+    assert rewritten < min(others), "the rewrite must be the least similar string"
+
+
+def test_text_overlap_cannot_explain_a_vorinostat_aspirin_gap():
+    """Pinned because it changed the reading of the first run.
+
+    Vorinostat and aspirin are within 0.01 of each other in character overlap,
+    so the six-fold gap measured between them on a T4 is not string similarity.
+    A reparameterization that separates them textually would destroy that
+    argument, and should fail here rather than pass quietly.
+    """
+    by_key = {c.key: c for c in STRUCTURE_VS_PHARMACOLOGY}
+    gap = abs(by_key["same_class_other_scaffold"].text_overlap_to_reference
+              - by_key["unrelated"].text_overlap_to_reference)
+    assert gap < 0.02, f"text overlap gap {gap:.3f} is too large to ignore"
+
+
+def test_recorded_text_overlaps_match_the_smiles():
+    """Recompute the confound from the strings themselves."""
+    def overlap(a, b):
+        A = {a[i:i + 4] for i in range(len(a) - 3)}
+        B = {b[i:i + 4] for i in range(len(b) - 3)}
+        return len(A & B) / len(A | B)
+
+    ref = STRUCTURE_VS_PHARMACOLOGY[0].smiles
+    for c in STRUCTURE_VS_PHARMACOLOGY:
+        got = overlap(c.smiles, ref)
+        assert abs(got - c.text_overlap_to_reference) < 0.005, f"{c.key}: {got:.3f}"
