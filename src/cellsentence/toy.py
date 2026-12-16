@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-__all__ = ["ToyDataset", "make_toy_dataset", "SCAFFOLD_SMILES"]
+__all__ = ["ToyDataset", "make_toy_dataset", "make_combination_dataset", "SCAFFOLD_SMILES"]
 
 # Six real, simple scaffolds. Chemically unremarkable on purpose: they are
 # here to be grouped by RDKit, not to model any actual pharmacology.
@@ -49,6 +49,7 @@ class ToyDataset:
     cell_lines: list
     control: np.ndarray        # (n_obs, n_genes)
     perturbed: np.ndarray      # (n_obs, n_genes)
+    doses: list = field(default_factory=list)
     meta: dict = field(default_factory=dict)
 
     @property
@@ -140,4 +141,74 @@ def make_toy_dataset(
             "noise": noise,
             "note": "synthetic data; signal-to-noise is friendlier than real experiments",
         },
+    )
+
+
+def make_combination_dataset(
+    n_genes: int = 300,
+    n_singles: int = 12,
+    n_combinations: int = 18,
+    n_cell_lines: int = 2,
+    replicates: int = 3,
+    shared_effect: float = 1.0,
+    chemistry_effect: float = 0.8,
+    interaction: float = 0.25,
+    noise: float = 0.3,
+    seed: int = 0,
+) -> ToyDataset:
+    """Generate single and paired perturbations, for the additive baseline.
+
+    Each combination's true effect is the sum of its two singles plus an
+    interaction term scaled by ``interaction``. Set ``interaction=0`` for a
+    perfectly additive world, in which the additive baseline is exactly right
+    and nothing can beat it. That is the setting in which published deep models
+    were found to lose to simple addition, so reproducing it is worth doing.
+
+    ``compounds`` holds a string for a single and a 2-tuple for a combination,
+    which is the form ``AdditiveBaseline`` expects.
+    """
+    rng = np.random.default_rng(seed)
+    gene_names = np.array([f"GENE{i:04d}" for i in range(n_genes)], dtype=object)
+    lines = [f"LINE{i}" for i in range(n_cell_lines)]
+
+    shared = rng.normal(0.0, shared_effect, size=n_genes)
+    single_names = [f"PERT{i:02d}" for i in range(n_singles)]
+    single_effect = {s: rng.normal(0.0, chemistry_effect, size=n_genes) for s in single_names}
+    per_line = {c: rng.normal(0.0, 0.25, size=n_genes) for c in lines}
+
+    pairs = []
+    while len(pairs) < n_combinations and n_singles >= 2:
+        a, b = rng.choice(n_singles, size=2, replace=False)
+        pair = (single_names[a], single_names[b])
+        if pair not in pairs and pair[::-1] not in pairs:
+            pairs.append(pair)
+    interactions = {p: rng.normal(0.0, interaction, size=n_genes) for p in pairs}
+
+    compounds, smiles, scaffolds, cell_lines, controls, perturbeds = [], [], [], [], [], []
+    scaffold_names = list(SCAFFOLD_SMILES)
+
+    conditions = [(s,) for s in single_names] + [tuple(p) for p in pairs]
+    for cond in conditions:
+        effect = shared + sum(single_effect[c] for c in cond)
+        if len(cond) == 2:
+            effect = effect + interactions[cond]
+        scaf = scaffold_names[hash(cond[0]) % len(scaffold_names)]
+        for line in lines:
+            for _ in range(replicates):
+                basal = rng.gamma(shape=2.0, scale=1.5, size=n_genes)
+                observed = basal + effect + per_line[line] + rng.normal(0.0, noise, size=n_genes)
+                compounds.append(cond[0] if len(cond) == 1 else cond)
+                smiles.append(SCAFFOLD_SMILES[scaf])
+                scaffolds.append(scaf)
+                cell_lines.append(line)
+                controls.append(basal)
+                perturbeds.append(np.maximum(0.0, observed))
+
+    return ToyDataset(
+        gene_names=gene_names, compounds=compounds, smiles=smiles,
+        scaffolds=scaffolds, cell_lines=cell_lines,
+        control=np.vstack(controls), perturbed=np.vstack(perturbeds),
+        meta={"seed": seed, "interaction": interaction, "n_singles": n_singles,
+              "n_combinations": len(pairs),
+              "note": "synthetic combinations; set interaction=0 for a perfectly additive world"},
     )
