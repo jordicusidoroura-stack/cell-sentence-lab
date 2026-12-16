@@ -50,6 +50,21 @@ results here are recent and not yet peer reviewed.
   the art in single-cell perturbation prediction*.
   https://arxiv.org/abs/2612.04139 (preprint)
 
+## Phenytoin (notebook 11)
+
+- Grasela TH, Sheiner LB, Rambeck B, et al. 1983, *Steady-state pharmacokinetics
+  of phenytoin from routinely collected patient data*, Clin Pharmacokinet.
+  https://doi.org/10.2165/00003088-198308040-00006 (Vmax, Km, weight scaling)
+- Richens A. 1979, *Clinical pharmacokinetics of phenytoin*, Clin Pharmacokinet.
+  https://doi.org/10.2165/00003088-197904030-00001 (volume of distribution,
+  protein binding)
+- Jun H, Rong Y, Yih C, et al. 2020, *Comparisons of four protein-binding models
+  characterizing the pharmacokinetics of unbound phenytoin in adult patients*,
+  Drugs R&D. https://doi.org/10.1007/s40268-020-00323-2
+- Caudle KE, Rettie AE, Whirl-Carrillo M, et al. 2014, *CPIC guidelines for
+  CYP2C9 and HLA-B genotypes and phenytoin dosing*, Clin Pharmacol Ther.
+  https://doi.org/10.1038/clpt.2014.159
+
 ## Data
 
 - Tahoe-100M: a giga-scale single-cell perturbation atlas.

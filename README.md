@@ -200,6 +200,30 @@ domain must be calibrated against measured error, and when the coverage-error
 curve is flat the honest output is "no trustworthy region", which
 `calibrate_threshold` returns as `nan`.
 
+### 4.4 On a real compound, both models are clinically unsafe
+
+![Phenytoin](docs/phenytoin_dose_response.png)
+
+Phenytoin, with published parameters rather than invented ones. For a 70 kg
+patient (Vmax 415 mg/day, Km 5.7 mg/L):
+
+| dose | true steady-state concentration | |
+|---|---|---|
+| 200 mg/day | 5.3 mg/L | sub-therapeutic |
+| 300 mg/day | 14.9 mg/L | therapeutic |
+| 350 mg/day | 30.7 mg/L | toxic |
+| 400 mg/day | 152 mg/L | grossly toxic |
+
+A 33% dose increase produces a tenfold concentration increase, and only about
+40 mg/day separates the top of the therapeutic range from twice it. Trained
+below 330 mg/day and asked about higher doses, the linear model reports **89%**
+of truly toxic patients as being in range and the learned model **71%**. In the
+simulated cohort 104 of 700 patients never reach steady state at all.
+
+Neither model is usable for dosing, and tuning does not fix it, because the
+information is not in the training data. For phenytoin the clinical answer is
+not a better model but a blood sample. Notebook 11.
+
 ---
 
 ## 5. Errors found, and predictions that failed
@@ -282,6 +306,7 @@ three hours. [docs/glossary.md](docs/glossary.md) assumes no background.
 | `domain.py` | Applicability domain estimators and threshold calibration |
 | `toy.py` | Synthetic transcriptomics, single and combination perturbations |
 | `pk.py` | Pharmacokinetic simulator, verified against its closed form |
+| `phenytoin.py` | A real compound, with published and cited parameters |
 | `compare.py` | The mechanism-versus-learning harness |
 | `cellgemma.py` | Wrapper for the open weights (GPU only) |
 

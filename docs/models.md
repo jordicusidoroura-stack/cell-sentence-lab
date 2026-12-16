@@ -94,6 +94,40 @@ misspecification. **Not** dose selection, and not regulatory use.
 
 ---
 
+## 2b. `cellsentence.phenytoin` — a real compound
+
+**Type.** Mechanistic steady-state model with published parameters. No fitting.
+
+**Parameters, all cited.** Vmax 415 mg/day at 70 kg scaling as weight^0.6 and
+Km 5.7 mg/L from Grasela et al. 1983; volume of distribution 0.7 L/kg and ~90%
+albumin binding from Richens 1979; therapeutic range 10-20 mg/L by clinical
+convention. See `docs/further-reading.md` for DOIs.
+
+**Specification.** At steady state `R = Vmax*Css/(Km+Css)`, so
+`Css = Km*R/(Vmax-R)`. At or above Vmax no steady state exists and the function
+returns `inf` rather than a number.
+
+**Intended domain.** Teaching the clinical consequence of saturable
+elimination. **Not** dose selection.
+
+**Known biases and omissions.**
+
+- Works in **total** concentration; protein binding is omitted, though phenytoin
+  is ~90% albumin-bound and the free fraction is the active one. Published
+  models include binding explicitly.
+- **CYP2C9 and CYP2C19 genotype omitted**, although CPIC publishes dosing
+  guidance based on it. Variability attributed here to a log-normal term is
+  partly genotype in reality.
+- No absorption, bioavailability, drug interactions or hepatic impairment.
+- Covariate is weight only. Published analyses report that variability in
+  phenytoin clearance is large and **not fully explained** by genotype or
+  protein binding, so the residual term here is doing real work that better
+  science would explain.
+- Km estimates differ across populations (4 to 5.7 mg/L in the sources read),
+  and the toxicity threshold moves with that choice.
+
+---
+
 ## 3. `cellsentence.compare.MechanisticAUC`
 
 **Type.** Fitted covariate model on top of an assumed kinetic structure.
