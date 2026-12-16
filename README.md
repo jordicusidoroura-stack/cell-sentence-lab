@@ -3,82 +3,259 @@
 A teaching repository on how **cell-sentence models** predict what a drug does
 to a cell, and on how to tell whether one of them actually works.
 
-It is organised as a ladder of eight assumptions, ordered so that the cheapest
-to falsify come first. Notebooks 01, 02 and 05 run on any laptop with no
-downloads; the rest need a GPU, and a free Colab T4 is enough.
+It is organised as a ladder of nine testable hypotheses, ordered so that the
+cheapest to falsify come first. Notebooks 01, 02, 05 and 10 run on any laptop
+with no downloads; the rest need a GPU, and a free Colab T4 is enough.
 
-| | |
-|---|---|
-| **Audience** | Researchers and students with Python and basic molecular biology |
-| **Hardware** | Laptop for 01, 02, 05. Free Colab T4 for the rest |
-| **Cost to publish a fork** | Zero. See [Costs](#costs) |
+Every claim below is either derived from an equation stated here, or produced
+by a run that is reproducible from this repository. Where a prediction failed,
+it is recorded as failed.
 
-## The result this repository is built around
+---
+
+## 1. Hypotheses
+
+Each is tested by one notebook, with a falsification criterion fixed before the
+run. Full criteria and the state of the published evidence are in
+[docs/assumptions.md](docs/assumptions.md).
+
+| # | Hypothesis | Notebook | Hardware | Status |
+|---|---|---|---|---|
+| H1 | A cell's state survives being written as ranked gene names | 01 | laptop | lossy by construction; cost untested |
+| H2 | There is compound-specific signal above the dataset average | 02 | laptop | signal exists, mostly the average |
+| H3 | The model reads molecular structure, not compound identity | 04 | GPU | **open** |
+| H4 | Dose is used | 06 | GPU | **open** |
+| H5 | The response is context-specific | 07 | GPU | **weak** in published evidence |
+| H6 | Pretraining beats retrieval | 08 | GPU | **contested** |
+| H7 | The decoder is not the bottleneck | 09 | GPU | **open** |
+| H8 | Any of it transfers across datasets | — | GPU | partly answered, unfavourably |
+| H9 | The model knows when it does not know | 10 | laptop | **measured here: conditional** |
+
+Notebook 03 covers mechanics and tests no hypothesis. Notebook 05 is
+cross-cutting: what each model class can and cannot extrapolate.
+
+---
+
+## 2. Equations
+
+### 2.1 Cell sentence
+
+For expression vector `x` over genes `g`, the sentence is the symbols of
+`{i : x_i > 0}` sorted by descending `x_i`, uppercased, truncated to the top
+*k* (default 1000). Rank is kept; magnitude is discarded.
+
+### 2.2 Mean-shift baseline
+
+```
+mu_hat(c) = max(0, c + delta_bar)
+```
+
+where `c` is the control profile and `delta_bar` the dataset-wide mean change.
+CellGemma supplies this inside its own prompt and predicts only the residual
+from it.
+
+### 2.3 Pharmacokinetics
+
+Two-compartment disposition after an IV bolus of dose *D*:
+
+```
+dA1/dt = -E(C1) - (Q/V1) A1 + (Q/V2) A2
+dA2/dt =          (Q/V1) A1 - (Q/V2) A2
+dAe/dt =  E(C1)
+C1     =  A1 / V1
+```
+
+with linear elimination `E(C) = CL * C` or Michaelis-Menten
+`E(C) = Vmax * C / (Km + C)`. The linear one-compartment case has the closed
+form
+
+```
+C(t) = (D / V) * exp(-(CL / V) * t),    AUC(0, inf) = D / CL
+```
+
+Effect follows an Emax/Hill model `E = Emax * C^h / (EC50^h + C^h)`.
+
+Population clearance:
+
+```
+CL_i = 5.0 * (GFR_i/90)^0.75 * (W_i/70)^0.75 * (age_i/50)^(-a) * exp(eta_i)
+```
+
+with `eta_i ~ N(0, (0.22 b)^2)`, `a = age_effect`, `b = bsv`.
+
+### 2.4 The two contenders
+
+**Mechanistic.** Assumes one-compartment linear kinetics, so `AUC = D / CL`.
+Apparent clearance `CL_i = D_i / AUC_i` is regressed in log space:
+
+```
+log CL = beta0 + beta1 log(GFR/90) + beta2 log(W/70)
+AUC_hat = D / exp(X beta)
+```
+
+Exposure is proportional to dose by construction.
+
+**Learned.** Gradient-boosted trees on (dose, weight, GFR, age). A tree
+ensemble cannot emit a value outside the range of targets it saw, so its
+predictions flatten beyond the training range.
+
+### 2.5 Applicability domain
+
+On the standardised training design matrix `X` and standardised query `x`:
+
+```
+leverage   h(x) = x' (X'X)^-1 x,   warning threshold h* = 3p/n
+kNN        s(x) = mean distance to the k nearest training rows
+range      s(x) = max per-feature excursion outside the training box
+```
+
+The trustworthy region is `D(tau) = { x : s(x) <= tau }`, with `tau` chosen so
+that the mean error of retained queries stays within a tolerance **declared in
+advance**. The novelty ratio is mean error in the most-novel third divided by
+the least-novel third; 1.0 means no detection.
+
+### 2.6 Metrics
+
+```
+Pearson delta  corr(pred_delta, true_delta)        blind to amplitude
+MAE            mean |pred - true|                  dominated by high expressors
+DE overlap     Jaccard of top-k most-changed genes
+discrimination mean normalised rank of the correct profile by L1 distance
+               0 = perfect, 0.5 = chance; ties count as half
+```
+
+---
+
+## 3. Validation
+
+What was actually run, not what could be.
+
+| Check | Method | Result |
+|---|---|---|
+| ODE integrator | compared to closed form `C(t) = (D/V)e^{-kt}` | agrees to `rtol=1e-6` |
+| Mass balance | `A1 + A2 + Ae = D` at every time point | holds to `1e-6` |
+| Dose proportionality | linear model, 8x dose | AUC ratio 8.000 |
+| Saturation | Michaelis-Menten, 8x dose | AUC ratio > 8.5 |
+| Covariate recovery | fit on linear-truth population | GFR exponent 0.75 +/- 0.15 |
+| Harness null world | correctly specified mechanism | mechanistic wins out of range |
+| Additive null world | `interaction=0` combinations | additive beats mean-shift |
+| Novelty null | constant error vector | coverage curve flat |
+| Tree extrapolation | predict far outside training range | identical predictions |
+| Test suite | `pytest` | 68 passed, 1 skipped |
+| Notebooks | 01, 02, 05, 10 executed end to end | exit 0 |
+
+Run them with `pytest`. Every row above is a test or a notebook cell, not a
+claim.
+
+---
+
+## 4. Results
+
+### 4.1 The split decides the answer
 
 ![Mechanism versus learning](docs/mechanism_vs_learning.png)
 
-Two models predict the same patient's drug exposure. The mechanistic one
-assumes linear kinetics; the learned one assumes nothing. Held out at high
-doses, **which one wins reverses depending on how wrong the mechanism is**: at
-weak saturation the mechanistic model is at 7% error and the learned model at
-31%, and at strong saturation it is 52% against 39% the other way.
+Same retrieval model, same data, two splits:
 
-A mechanistic model extrapolates as well as its mechanism is right. A learned
-model does not extrapolate at all. "Cannot extrapolate" is sometimes a smaller
-error than "extrapolates wrongly." Notebook 05 derives this, including the fact
-that the prediction written down beforehand was wrong.
+| split | Pearson delta | discrimination |
+|---|---|---|
+| random (leaks analogues) | 0.953 | 0.065 |
+| scaffold (honest) | 0.637 | 0.529 |
 
-## The ladder
+Under a random split close analogues of each test compound sit in training.
+Removing them costs 0.32 of correlation and returns discrimination to chance.
 
-Each notebook states a prediction and an abandonment criterion before it runs.
-Full falsification criteria are in [docs/assumptions.md](docs/assumptions.md).
+### 4.2 Which model wins out of range reverses
 
-| # | Notebook | Assumption tested | Hardware |
+| saturation | mechanistic | learned | winner |
 |---|---|---|---|
-| 01 | [What is a cell sentence?](notebooks/01_cell_sentences.ipynb) | A cell survives being written as ranked gene names | laptop |
-| 02 | [The baselines that are hard to beat](notebooks/02_baselines.ipynb) | There is compound-specific signal above the average | laptop |
-| 03 | [Running CellGemma](notebooks/03_run_cellgemma.ipynb) | *(mechanics, no assumption)* | GPU |
-| 04 | [Does it read the chemistry?](notebooks/04_does_it_read_chemistry.ipynb) | The model reads structure, not compound identity | GPU |
-| 05 | [Mechanism versus learning](notebooks/05_mechanism_vs_learning.ipynb) | *(cross-cutting: what each model class can extrapolate)* | laptop |
-| 06 | [Is dose used?](notebooks/06_dose.ipynb) | Concentration changes the prediction | GPU |
-| 07 | [Is the response context-specific?](notebooks/07_context_specificity.ipynb) | Different cells get different answers | GPU |
-| 08 | [Pretraining versus retrieval](notebooks/08_retrieval_vs_pretraining.ipynb) | 4.5B parameters beat a similarity kernel | GPU |
-| 09 | [Is the decoder the bottleneck?](notebooks/09_decoder_bottleneck.ipynb) | The language model, not the MLP, limits accuracy | GPU |
+| weak (Km = 32 mg/L) | 7.4% | 25.1% | mechanistic by 18 points |
+| strong (Km = 0.5 mg/L) | 51.7% | 35.5% | learned by 16 points |
 
-Assumptions 3, 4, 5, 6 and 7 are **open**: no published study answers them for
-CellGemma. Notebooks 06 to 09 are written but have not been run against the real
-weights. Running one and reporting what you find, either way, is a real
-contribution.
+Crossover near Km = 3 mg/L. A mechanistic model extrapolates as well as its
+mechanism is right; a learned model does not extrapolate at all. **"Cannot
+extrapolate" is sometimes a smaller error than "extrapolates wrongly."**
 
-## Student track
+### 4.3 Novelty detection works, conditionally
 
-For a first course, in order: **01**, then **02**, then **05**. No GPU, no
-downloads, about two hours. By the end a student has seen the same model score
-0.95 and 0.64 on the same data depending only on how it was split, and has
-watched a confident prediction fail and be replaced by a better one.
+![Applicability domain](docs/applicability_domain.png)
 
-[docs/glossary.md](docs/glossary.md) assumes no prior background.
+Novelty ratio, five seeds per condition:
 
-## The honest part
+| condition | mechanistic | learned |
+|---|---|---|
+| extrapolation, noiseless | 2.10 (1.96-2.28) | **4.56** (3.40-5.55) |
+| extrapolation, realistic noise | 1.20 (1.11-1.28) | **1.22** (1.01-1.59) |
+| in-domain error, noiseless | 1.56 (1.46-1.69) | 3.43 (2.52-4.23) |
 
-Between 2024 and 2026, independent benchmarks repeatedly found that large
-pretrained models of single-cell data **fail to beat very simple baselines** at
-predicting perturbation responses. One compared five foundation models and two
-other deep models against deliberately simple baselines and found none
-consistently better. Another found the mean of the training examples beating two
-published foundation models outright. Arc Institute, after running an open
-competition, reported that entries were not yet consistently beating naive
-baselines.
+Three findings. Input novelty flags a learned model's extrapolation failures
+strongly. It *appears* to flag a misspecified model's errors too, but only
+because that misspecification grows along the same axis as the novelty; move
+the error onto an in-domain axis and the ratio falls to 1.56. And under
+realistic between-subject variability it stops working altogether.
 
-Newer models do better. CellGemma, released December 2026, reports beating a
-mean-shift baseline on all 32 of its held-out evaluations. The margins in the
-hardest regimes are small, and "never worse than the average" is not the same as
-"accurate".
+**Conclusion.** Input novelty detects extrapolation, not wrongness, and only
+when the structural effect exceeds the observation noise. An applicability
+domain must be calibrated against measured error, and when the coverage-error
+curve is flat the honest output is "no trustworthy region", which
+`calibrate_threshold` returns as `nan`.
 
-So this repository teaches the baselines **first**, and treats any model that
-cannot beat them as not yet shown to work.
+---
 
-## Install
+## 5. Errors found, and predictions that failed
+
+Recorded because a repository that only reports successes cannot be trusted
+about them.
+
+**Two pre-registered predictions were wrong.**
+
+1. *"The learned model will collapse outside its training dose range while the
+   mechanistic model stays stable."* It did not collapse (24.4% against 23.1%),
+   and the mechanistic model won in range, which was backwards. The real
+   result, the sign reversal in 4.2, is better than the prediction.
+2. *"Novelty will track error for the learned model and not at all for the
+   mechanistic one."* Half right. The mechanistic model's error was partly
+   tracked, through a confound rather than a capability.
+
+**Three bugs, each caught by a test or a run.**
+
+- `perturbation_discrimination` scored a model that predicts an identical
+  profile for every perturbation as *perfect*, because all distances tied and
+  nothing was strictly closer. Ties now count as half. This was the exact
+  failure mode the metric exists to detect.
+- `_Base.fit` shadowed the standardiser's `fit` through the MRO, so every
+  domain estimator raised `NotImplementedError`.
+- A dataclass field with a default was placed before fields without one.
+
+**One methodological artifact, now documented and tested.**
+
+- Integrating AUC to 48 h instead of 240 h truncates slow eliminators, biases
+  apparent clearance upward for exactly the patients with lowest clearance, and
+  attenuates the recovered GFR exponent from 0.75 to 0.60. A reader would have
+  read that as weaker renal dependence.
+
+**One experimental design error.** The first novelty experiment used a test set
+that was entirely out of domain, which compresses the range of novelty and
+understates the effect by more than half (ratio 2.26 against 5.38). A detector
+cannot be assessed on a set where everything is novel.
+
+---
+
+## 6. Models and data
+
+Every model here, and every external model it depends on, is named with its
+training data, intended domain, equations and known biases in
+[docs/models.md](docs/models.md). That includes CellGemma's training corpora
+and the biases that follow from them: cancer cell lines dominate, human only,
+pseudobulked, decoders that do not transfer across assays, and donor diversity
+that is not characterised in the published material.
+
+Any model added to this repository must come with the six items listed at the
+end of that file.
+
+---
+
+## 7. Install and use
 
 ```bash
 git clone https://github.com/YOUR-USERNAME/cell-sentence-lab.git
@@ -88,10 +265,11 @@ pytest
 ```
 
 To run a notebook in Colab, open it on GitHub and replace `github.com` with
-`colab.research.google.com/github` in the address bar, then point the
-`YOUR-USERNAME` placeholder in the first cell at your fork.
+`colab.research.google.com/github`, then point the `YOUR-USERNAME` placeholder
+in the first cell at your fork.
 
-## What is in `src/cellsentence`
+**Student track:** 01, then 02, then 05, then 10. No GPU, no downloads, about
+three hours. [docs/glossary.md](docs/glossary.md) assumes no background.
 
 | Module | Contents |
 |---|---|
@@ -101,50 +279,44 @@ To run a notebook in Colab, open it on GitHub and replace `github.com` with
 | `metrics.py` | Four metrics, each documented with what it hides |
 | `splits.py` | Scaffold splits, and why random splits lie |
 | `evaluate.py` | Replicate aggregation and multi-metric scoring |
+| `domain.py` | Applicability domain estimators and threshold calibration |
 | `toy.py` | Synthetic transcriptomics, single and combination perturbations |
-| `pk.py` | Pharmacokinetic simulator, checked against its closed-form solution |
+| `pk.py` | Pharmacokinetic simulator, verified against its closed form |
 | `compare.py` | The mechanism-versus-learning harness |
 | `cellgemma.py` | Wrapper for the open weights (GPU only) |
 
-## Costs
+---
+
+## 8. Costs
 
 Publishing this costs the author nothing, however many people use it, provided
-four rules hold. Keep them in your fork.
+four rules hold.
 
 1. **No Git LFS.** It is the one GitHub feature that bills the repository owner
    for other people's downloads, and forks and pulls count against the parent
    repository. Free and Pro accounts get 10 GiB of bandwidth a month. Ordinary
-   files in a public repository are not metered this way. This repository uses
-   no LFS.
+   files in a public repository are not metered this way.
 2. **No committed data.** Notebooks generate synthetic data locally or stream
    public datasets straight to the reader's machine.
-3. **No hosted service and no API keys.** Nothing to meter. The weights are
-   Apache 2.0 and come from Hugging Face.
-4. **Colab bills the reader.** Compute runs on whoever opens the notebook.
+3. **No hosted service and no API keys.**
+4. **Colab bills the reader**, on their own Google account.
 
-## Limits
+---
+
+## 9. Limits
 
 - `toy.py` and `pk.py` are synthetic and friendlier than reality. Results there
-  are upper bounds.
-- `pk.py` is a teaching model, not regulatory-grade PBPK. Do not use it to
+  are upper bounds, not estimates.
+- **`pk.py` is a teaching model, not regulatory-grade PBPK.** Do not use it to
   choose a dose for anybody.
 - `cellgemma.py` was written from published documentation and has not been run
-  against the real weights by the author.
+  against the real weights by the author. Notebooks 04 and 06 to 09 are unrun.
 - `reconstruct_from_ranks` is a crude stand-in for the trained
   ExpressionDecoder. Do not quote numbers from it.
 - The metrics are teaching reimplementations. For real scoring use Arc
   Institute's `cell-eval`.
 
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Most wanted: a Tahoe-100M streaming
-loader, and results from anyone who runs notebooks 06 to 09.
-
-## Further reading
-
-[docs/further-reading.md](docs/further-reading.md) has the papers behind every
-claim here, with DOIs.
-
 ## Licence
 
 MIT. CellGemma itself is Apache 2.0 and is not redistributed here.
+Papers behind every claim: [docs/further-reading.md](docs/further-reading.md).

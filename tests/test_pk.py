@@ -95,3 +95,13 @@ def test_truncated_window_biases_apparent_clearance():
     assert (short["auc"] <= full["auc"] * 1.001).all()
     # apparent clearance is biased upward when the window is too short
     assert np.mean(short["dose"] / short["auc"]) > np.mean(full["dose"] / full["auc"])
+
+
+def test_age_effect_lowers_clearance_in_the_old():
+    """An in-domain misspecification knob: clearance falls with age beyond GFR."""
+    flat = make_population(n=200, seed=5, age_effect=0.0)
+    aged = make_population(n=200, seed=5, age_effect=0.8)
+    old = flat["age"] > np.median(flat["age"])
+    assert np.allclose(flat["age"], aged["age"])
+    assert aged["cl"][old].mean() < flat["cl"][old].mean()
+    assert aged["auc"][old].mean() > flat["auc"][old].mean()

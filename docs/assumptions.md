@@ -1,4 +1,4 @@
-# The eight assumptions
+# The nine assumptions
 
 Everything the cell-sentence approach claims rests on these, and they stack:
 each matters only if the one above it holds. They are ordered
@@ -136,6 +136,32 @@ do not transfer to assays with different normalization or sequencing technology
 and must be retrained. CellGemma's own cross-study margin on TISCH is 0.28
 against a 0.05 baseline, and its thinnest margins are on unseen cell lines in
 L1000 (0.15 against 0.13).
+
+---
+
+## 9. The model knows when it does not know
+
+A confidence or novelty score, computed from the input before any prediction,
+identifies the queries the model will get wrong.
+
+**Falsified if:** the mean error of the most-novel third of queries is no
+higher than that of the least-novel third, i.e. the novelty ratio is near 1.0.
+
+**Notebook:** 10. **Hardware:** none.
+
+**Known: measured here, and the answer is conditional.** In a noiseless
+population an input-novelty detector flags a learned model's extrapolation
+failures strongly, with a ratio of 4.56 across five seeds. Under realistic
+between-subject variability the ratio falls to 1.22, which is no useful
+detection. Input novelty also partially tracks a *misspecified* model's error
+(ratio 2.10) whenever that misspecification happens to grow along the same axis
+as the novelty, which is a confound rather than a capability: with the error
+moved onto an in-domain axis the ratio drops to 1.56.
+
+The concept is standard and regulated elsewhere. It is OECD validation
+principle 3 for QSAR models in regulatory submissions, where a model without a
+stated applicability domain is not accepted. Importing it into single-cell
+perturbation work is open ground.
 
 ---
 

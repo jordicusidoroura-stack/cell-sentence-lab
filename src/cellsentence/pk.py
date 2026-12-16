@@ -159,7 +159,7 @@ def emax_effect(concentration, emax: float = 100.0, ec50: float = 2.0, hill: flo
 
 def make_population(n: int = 400, dose_range=(10.0, 400.0), saturable: bool = True,
                     seed: int = 0, t_end: float = 240.0, km_ref: float = 8.0,
-                    bsv: float = 1.0) -> dict:
+                    bsv: float = 1.0, age_effect: float = 0.0) -> dict:
     """Generate a virtual population with covariates and simulated outcomes.
 
     Clearance scales allometrically with weight and with renal function, which
@@ -196,6 +196,14 @@ def make_population(n: int = 400, dose_range=(10.0, 400.0), saturable: bool = Tr
     detectable, which is a more useful thing to learn than any single
     comparison.
 
+    ``age_effect`` adds a non-renal (for instance hepatic) decline in clearance
+    with age, on top of the renal pathway that GFR already carries. It exists
+    to create a *misspecification that is not correlated with dose*: the
+    mechanistic model in ``compare.py`` regresses clearance on GFR and weight
+    only, so with ``age_effect > 0`` it is wrong in a way that varies entirely
+    inside the training region. That separates two failure modes an input
+    novelty detector confuses when both happen to grow with dose.
+
     Returns a dict of arrays: ``dose``, ``weight``, ``gfr``, ``age``, ``auc``,
     ``cmax``, ``peak_effect``, and the true ``cl``.
     """
@@ -208,7 +216,9 @@ def make_population(n: int = 400, dose_range=(10.0, 400.0), saturable: bool = Tr
 
     # allometric scaling plus log-normal between-subject variability
     b = float(bsv)
-    cl = 5.0 * (gfr / 90.0) ** 0.75 * (weight / 70.0) ** 0.75 * np.exp(rng.normal(0, 0.22 * b, n))
+    age_factor = (age / 50.0) ** (-float(age_effect))
+    cl = (5.0 * (gfr / 90.0) ** 0.75 * (weight / 70.0) ** 0.75 * age_factor
+          * np.exp(rng.normal(0, 0.22 * b, n)))
     v1 = 30.0 * (weight / 70.0) * np.exp(rng.normal(0, 0.15 * b, n))
     q = 3.0 * np.exp(rng.normal(0, 0.20 * b, n))
     v2 = 45.0 * (weight / 70.0) * np.exp(rng.normal(0, 0.20 * b, n))
@@ -233,4 +243,5 @@ def make_population(n: int = 400, dose_range=(10.0, 400.0), saturable: bool = Tr
         "auc": np.asarray(auc_out), "cmax": np.asarray(cmax_out),
         "peak_effect": np.asarray(effect_out), "cl": cl,
         "saturable": saturable, "seed": seed, "km_ref": float(km_ref), "bsv": float(bsv),
+        "age_effect": float(age_effect),
     }
