@@ -15,7 +15,8 @@ from dataclasses import dataclass
 from .prompts import build_prompt, drug_perturbation_text
 from .sentences import parse_residual_tokens, to_cell_sentence
 
-__all__ = ["MODEL_ID", "CellGemmaRunner", "AblationArm", "ABLATION_ARMS"]
+__all__ = ["MODEL_ID", "CellGemmaRunner", "AblationArm", "ABLATION_ARMS",
+           "SeriesCompound", "STRUCTURE_VS_PHARMACOLOGY"]
 
 MODEL_ID = "google/cellgemma-e4b"
 
@@ -171,3 +172,85 @@ class CellGemmaRunner:
             "null": drug_perturbation_text(drug_name, smiles, f"{float(concentration_um):.2f}"),
         }
         return {k: build_prompt(v, source, mean_g) for k, v in texts.items()}
+
+    def series_prompts(self, *, concentration_um, control_expression,
+                       mean_global_expression, gene_names, top_k=1000,
+                       mask_names: bool = True) -> dict:
+        """One prompt per compound of ``STRUCTURE_VS_PHARMACOLOGY``.
+
+        ``mask_names`` replaces every compound name with "Compound", so the
+        comparison is about the SMILES alone. Leave it on unless you are
+        deliberately testing name recall: on a Colab T4 masking the name moved
+        the output less than rewriting the concentration did, so the names are
+        not what carries this signal, but the arms are not clean without it.
+        """
+        source = to_cell_sentence(control_expression, gene_names, top_k=top_k)
+        mean_g = to_cell_sentence(mean_global_expression, gene_names, top_k=top_k)
+        out = {}
+        for c in STRUCTURE_VS_PHARMACOLOGY:
+            name = "Compound" if mask_names else c.name
+            pert = drug_perturbation_text(name, c.smiles, concentration_um)
+            out[c.key] = build_prompt(pert, source, mean_g)
+        return out
+
+
+@dataclass(frozen=True)
+class SeriesCompound:
+    """One compound of the structure-versus-pharmacology series."""
+
+    key: str
+    name: str
+    smiles: str
+    source: str
+    tanimoto_to_reference: float
+    has_pharmacophore: bool
+    note: str
+
+
+# A graded series would only ask "does the output move when the molecule moves?".
+# This series asks a sharper question, because structure and pharmacology come
+# apart in it. Tanimoto is Morgan radius 2, 2048 bits, against panobinostat,
+# computed in this repository; the two approved drugs' SMILES are ChEMBL's.
+#
+#   panobinostat-acid  structurally almost identical (0.827), pharmacophore GONE
+#   vorinostat         structurally remote (0.190), SAME pharmacophore and class
+#   aspirin            remote (0.143), unrelated in every respect
+#
+# So the two hypotheses make OPPOSITE predictions for two of the four arms:
+#
+#   reads the string        -> acid stays close; vorinostat is as far as aspirin
+#   reads the pharmacology  -> vorinostat stays close; acid falls away
+#
+# An experiment whose outcomes are opposite under the two explanations is worth
+# running. One whose outcomes merely differ in degree is not.
+STRUCTURE_VS_PHARMACOLOGY = (
+    SeriesCompound(
+        "reference", "Panobinostat",
+        "Cc1[nH]c2ccccc2c1CCNCc1ccc(/C=C/C(=O)NO)cc1",
+        "ChEMBL483254", 1.000, True,
+        "HDAC inhibitor, approved 2015. The arm every other arm is scored against.",
+    ),
+    SeriesCompound(
+        "pharmacophore_removed", "Panobinostat carboxylic acid",
+        "Cc1[nH]c2ccccc2c1CCNCc1ccc(/C=C/C(=O)O)cc1",
+        "constructed here", 0.827, False,
+        "One heavy atom different from the reference: the hydroxamic acid that "
+        "chelates the zinc in the HDAC active site is replaced by a carboxylic "
+        "acid. Indole, linker and E-alkene are untouched. Nearly the same "
+        "string, and the chemistry that makes the drug work is gone.",
+    ),
+    SeriesCompound(
+        "same_class_other_scaffold", "Vorinostat",
+        "O=C(CCCCCCC(=O)Nc1ccccc1)NO",
+        "CHEMBL98", 0.190, True,
+        "HDAC inhibitor, approved 2006. Same target, same mechanism, same "
+        "zinc-binding group, completely different scaffold. Barely more similar "
+        "to the reference by fingerprint than aspirin is.",
+    ),
+    SeriesCompound(
+        "unrelated", "Aspirin",
+        "CC(=O)Oc1ccccc1C(=O)O",
+        "CHEMBL25", 0.143, False,
+        "Unrelated in structure, target and mechanism. The floor.",
+    ),
+)

@@ -55,7 +55,8 @@ run. Full criteria and the state of the published evidence are in
 |---|---|---|---|---|
 | H1 | A cell's state survives being written as ranked gene names | 01 | laptop | lossy by construction; cost untested |
 | H2 | There is compound-specific signal above the dataset average | 02 | laptop | signal exists, mostly the average |
-| H3 | The model reads molecular structure, not compound identity | 04 | GPU | **open** |
+| H3 | The model reads molecular structure, not compound identity | 04 | GPU | SMILES carries the signal, name does not (T4) |
+| H3b | What it reads is chemistry, not character overlap | 04b | GPU | **open** |
 | H4 | Dose is used | 06 | GPU | **open** |
 | H5 | The response is context-specific | 07 | GPU | **weak** in published evidence |
 | H6 | Pretraining beats retrieval | 08 | GPU | **contested** |
@@ -66,9 +67,13 @@ run. Full criteria and the state of the published evidence are in
 **Notebooks with results** (all run, all reproducible on a laptop): 01, 02,
 05, 10, 11, 12, 13, 14. These carry the argument in section 0.
 
+Every notebook ends with a **"Reading this notebook's output"** section: what
+counts as working, what counts as broken, and what the result does not license
+you to say. Read it before quoting any number.
+
 **Notebooks that are scaffolds** (written, never executed against the real
-model, because they need a GPU the author does not have): 03, 04, 06, 07, 08,
-09. They state a hypothesis, a prediction and an abandonment criterion, and
+model, because they need a GPU the author does not have): 03, 04, 04b, 06, 07,
+08, 09. They state a hypothesis, a prediction and an abandonment criterion, and
 stop at a `NotImplementedError` or an unrun cell. Treat them as protocols
 awaiting a result, not as findings. If you run one, the finding is yours.
 

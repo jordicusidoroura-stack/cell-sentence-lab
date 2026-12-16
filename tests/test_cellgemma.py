@@ -6,8 +6,10 @@ touches a GPU or the network.
 """
 
 import numpy as np
+import pytest
 
-from cellsentence.cellgemma import ABLATION_ARMS, DECOY_SMILES, CellGemmaRunner
+from cellsentence.cellgemma import (ABLATION_ARMS, DECOY_SMILES, STRUCTURE_VS_PHARMACOLOGY,
+                                    CellGemmaRunner)
 
 
 
@@ -48,3 +50,64 @@ def test_null_arm_is_semantically_identical_to_true():
     assert "Panobinostat" in prompts["name_only"]
     assert DECOY_SMILES in prompts["name_only"]
     assert "Panobinostat" not in prompts["decoy"]
+
+
+def test_the_series_separates_structure_from_pharmacology():
+    """A graded series only grades. This one discriminates.
+
+    The acid analogue is structurally almost identical to panobinostat and has
+    lost the pharmacophore; vorinostat is structurally remote and has kept it.
+    So "reads the string" and "reads the pharmacology" predict opposite
+    orderings, and the experiment can come out against one of them.
+    """
+    by_key = {c.key: c for c in STRUCTURE_VS_PHARMACOLOGY}
+    acid, voro, aspirin = (by_key["pharmacophore_removed"],
+                           by_key["same_class_other_scaffold"],
+                           by_key["unrelated"])
+    assert acid.tanimoto_to_reference > voro.tanimoto_to_reference
+    assert not acid.has_pharmacophore and voro.has_pharmacophore
+    # Vorinostat must be nearly as structurally remote as the unrelated floor,
+    # or the two hypotheses stop making opposite predictions.
+    assert voro.tanimoto_to_reference - aspirin.tanimoto_to_reference < 0.10
+
+
+def test_every_series_smiles_parses_and_matches_its_recorded_chemistry():
+    rdkit = pytest.importorskip("rdkit")
+    from rdkit import Chem
+    from rdkit.Chem import rdFingerprintGenerator, DataStructs
+
+    hydroxamic = Chem.MolFromSmarts("[CX3](=O)[NX3][OX2H1]")
+    gen = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
+    mols = {}
+    for c in STRUCTURE_VS_PHARMACOLOGY:
+        m = Chem.MolFromSmiles(c.smiles)
+        assert m is not None, f"{c.key}: SMILES does not parse"
+        assert bool(m.HasSubstructMatch(hydroxamic)) == c.has_pharmacophore, c.key
+        mols[c.key] = m
+    ref = gen.GetFingerprint(mols["reference"])
+    for c in STRUCTURE_VS_PHARMACOLOGY:
+        t = DataStructs.TanimotoSimilarity(ref, gen.GetFingerprint(mols[c.key]))
+        assert abs(t - c.tanimoto_to_reference) < 0.005, f"{c.key}: {t:.3f}"
+
+
+def test_the_acid_analogue_is_a_matched_pair_with_the_reference():
+    """It must differ from panobinostat only at the zinc-binding group."""
+    pytest.importorskip("rdkit")
+    from rdkit import Chem
+    by_key = {c.key: c for c in STRUCTURE_VS_PHARMACOLOGY}
+    ref = Chem.MolFromSmiles(by_key["reference"].smiles)
+    acid = Chem.MolFromSmiles(by_key["pharmacophore_removed"].smiles)
+    assert ref.GetNumHeavyAtoms() - acid.GetNumHeavyAtoms() == 1
+    indole = Chem.MolFromSmarts("c1cc2[nH]ccc2cc1")
+    assert acid.HasSubstructMatch(indole), "the scaffold must survive the edit"
+    # Assert the CIP label, not RDKit's internal stereo enum: that enum is
+    # spelled STEREOE in some versions and STEREOTRANS in others, and only the
+    # CIP label is a statement about the molecule.
+    from rdkit.Chem import rdCIPLabeler
+    for m in (ref, acid):
+        rdCIPLabeler.AssignCIPLabels(m)
+    labels = [b.GetPropsAsDict().get("_CIPCode") for b in acid.GetBonds()
+              if b.HasProp("_CIPCode")]
+    assert labels == ["E"], f"the E-alkene must survive the edit, got {labels}"
+    assert labels == [b.GetPropsAsDict().get("_CIPCode") for b in ref.GetBonds()
+                      if b.HasProp("_CIPCode")], "and match the reference"
