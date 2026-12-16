@@ -13,6 +13,36 @@ it is recorded as failed.
 
 ---
 
+## 0. The argument
+
+This repository is not a collection of demonstrations. It makes one argument,
+in five steps, and each notebook is a step in it.
+
+> **Perturbation-response models are interpolators. Knowing where they are
+> interpolating is harder than it looks. And when they fail, the fix is usually
+> not more data but a measurement of the particular system you care about.**
+
+| step | claim | evidence | notebook |
+|---|---|---|---|
+| 1 | These models interpolate; a test set that lets them interpolate will not reveal it | retrieval scores 0.95 on a random split and 0.64 on a scaffold split | 02 |
+| 2 | Outside the envelope, model classes fail in opposite directions, and which is better reverses | mechanistic 7% vs learned 25% at weak saturation; 52% vs 35% at strong | 05 |
+| 3 | You can partly detect when you have left the envelope, but not reliably | novelty ratio 4.56 noiseless, 1.22 under realistic noise | 10 |
+| 4 | On a real compound this is clinically unsafe, not merely inaccurate | 89% and 71% of truly toxic patients reported as in range | 11 |
+| 5 | It is an information problem, not a data problem | 4x the data buys 4.6 points; one measurement buys 19 | 12 |
+
+The conclusion that follows is a research question rather than a result:
+**what is the smallest measurement of a particular system that replaces a large
+amount of population data?** For phenytoin it is a plasma level. For a tumour
+it is open.
+
+**Everything in steps 2 to 5 is simulated.** The parameters in notebooks 11 and
+12 are published and cited, but the patients are not real and no measured
+clinical data is used anywhere in this repository. The argument is about
+properties of estimation, which hold regardless of parameters; it is not
+empirical evidence about any particular biological system.
+
+---
+
 ## 1. Hypotheses
 
 Each is tested by one notebook, with a falsification criterion fixed before the
@@ -31,8 +61,17 @@ run. Full criteria and the state of the published evidence are in
 | H8 | Any of it transfers across datasets | — | GPU | partly answered, unfavourably |
 | H9 | The model knows when it does not know | 10 | laptop | **measured here: conditional** |
 
-Notebook 03 covers mechanics and tests no hypothesis. Notebook 05 is
-cross-cutting: what each model class can and cannot extrapolate.
+**Notebooks with results** (all run, all reproducible on a laptop): 01, 02,
+05, 10, 11, 12. These carry the argument in section 0.
+
+**Notebooks that are scaffolds** (written, never executed against the real
+model, because they need a GPU the author does not have): 03, 04, 06, 07, 08,
+09. They state a hypothesis, a prediction and an abandonment criterion, and
+stop at a `NotImplementedError` or an unrun cell. Treat them as protocols
+awaiting a result, not as findings. If you run one, the finding is yours.
+
+Notebook 03 covers mechanics and tests no hypothesis. Notebooks 05, 11 and 12
+are cross-cutting rather than tied to one hypothesis.
 
 ---
 
