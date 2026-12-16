@@ -325,6 +325,43 @@ the seven CPU notebooks, in CI (`.github/workflows/tests.yml`). The six GPU
 notebooks cannot run without weights, so they are only validated and compiled.
 
 
+### Error 7: a chemistry ablation with no noise floor, and verdicts that ignored their own numbers
+
+Two failures found by actually running the model on a Colab T4, which is why
+this one is worth more than the six above: nothing in the repository's own
+tests could have caught either.
+
+**The design was uninterpretable.** The ablation compared the true arm against
+a decoy-SMILES arm and a no-SMILES arm, and scored them by Jaccard overlap of
+the top-k residual genes. It measured Jaccard 0.013 and 0.039 — nearly disjoint
+gene sets, which reads as a decisive chemistry effect. But under greedy
+decoding one different token early in the sequence drags the rest with it, so
+two outputs drift apart for cosmetic reasons too, and the design had no arm to
+measure that drift. A `null` arm now carries the true prompt with the
+concentration written `0.50` instead of `0.5`: semantically identical, so
+whatever it scores is the floor. Every other arm is read against it, and a
+difference that does not clearly exceed it is reported as no evidence. A
+`name_only` arm (real name, decoy molecule) was added for a second confound the
+original design could not separate: the three original arms masked the compound
+name whenever they changed the SMILES, so a positive result could not be
+attributed to structure rather than to recall of a memorized name.
+
+**The verdicts were hardcoded strings.** Both the chemistry notebook and the
+Colab runner printed a conclusion that did not read the numbers above it. One
+printed "the three are close to 1.00, so structure does not change the answer"
+over Jaccards of 0.013 and 0.039; another concluded the documented chat
+template was wrong when the real cause was a CUDA out-of-memory error. Every
+verdict in this repository is now computed from the values it reports, and
+`tests/test_cellgemma.py` fails if the noise-floor arm is removed.
+
+**Two fixes fell out of the same run.** `CellGemmaRunner` requested bfloat16
+compute for 4-bit weights, which Turing (the free T4, sm_75) does not support;
+it now picks float16 there. And generation materialized logits for every prompt
+position — length times a vocabulary of ~20k gene tokens, gigabytes — which is
+what exhausted the T4 on a 1000-gene cell sentence; it now passes
+`logits_to_keep=1`.
+
+
 ## 6. Models and data
 
 Every model here, and every external model it depends on, is named with its

@@ -43,6 +43,27 @@ ABLATION_ARMS = (
         "tell you nothing.",
     ),
     AblationArm("none", "No SMILES, masked name", "the structure line removed entirely"),
+    AblationArm(
+        "name_only",
+        "Decoy SMILES + real name",
+        "the real name with a different molecule's SMILES. Compared with the "
+        "decoy arm this isolates what the NAME contributes: if the model is "
+        "recalling a memorized compound, this arm stays close to 'true' while "
+        "'decoy' does not.",
+    ),
+    AblationArm(
+        "null",
+        "Noise floor (semantically identical to true)",
+        "the true arm with the concentration written '0.50' instead of '0.5'. "
+        "Nothing about the chemistry changes. Under greedy decoding one "
+        "different token early on drags the rest of the sequence with it, so "
+        "this arm measures how far two outputs drift for no reason at all. "
+        "Every other arm is read against this number: a difference that does "
+        "not clearly exceed the noise floor is not evidence of anything. "
+        "Observed on a Colab T4: the three original arms scored Jaccard 0.013 "
+        "to 0.039 against 'true', which looked like a strong chemistry effect "
+        "until there was a noise floor to compare it with.",
+    ),
 )
 
 
@@ -67,13 +88,15 @@ class CellGemmaRunner:
         if load_in_4bit:
             from transformers import BitsAndBytesConfig
 
+            # Turing (T4, sm_75) has no bfloat16. Ampere and later do.
+            compute_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
             kwargs["quantization_config"] = BitsAndBytesConfig(
                 load_in_4bit=True,
-                bnb_4bit_compute_dtype=torch.bfloat16,
+                bnb_4bit_compute_dtype=compute_dtype,
                 bnb_4bit_quant_type="nf4",
             )
         else:
-            kwargs["dtype"] = torch.bfloat16
+            kwargs["dtype"] = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
 
         self.tokenizer = AutoTokenizer.from_pretrained(model_id)
         self.model = AutoModelForCausalLM.from_pretrained(model_id, **kwargs)
@@ -96,13 +119,20 @@ class CellGemmaRunner:
         inputs = {k: v.to(self.model.device) for k, v in inputs.items()}
         n_in = inputs["input_ids"].shape[1]
 
+        gen_kwargs = {
+            "max_new_tokens": max_new_tokens,
+            "do_sample": temperature > 0,
+            "temperature": temperature if temperature > 0 else None,
+        }
         with torch.no_grad():
-            out = self.model.generate(
-                **inputs,
-                max_new_tokens=max_new_tokens,
-                do_sample=temperature > 0,
-                temperature=temperature if temperature > 0 else None,
-            )
+            try:
+                # Without this, a forward pass materializes logits for EVERY
+                # prompt position: length x vocabulary x bytes. With ~20k gene
+                # tokens in the vocabulary that is gigabytes, and it is what
+                # exhausts a 15 GB T4 on a 1000-gene cell sentence.
+                out = self.model.generate(**inputs, logits_to_keep=1, **gen_kwargs)
+            except TypeError:
+                out = self.model.generate(**inputs, **gen_kwargs)
         return self.tokenizer.decode(out[0][n_in:], skip_special_tokens=True)
 
     def predict_residuals(self, *, drug_name, smiles, concentration_um, control_expression,
@@ -136,5 +166,8 @@ class CellGemmaRunner:
             "true": drug_perturbation_text(drug_name, smiles, concentration_um),
             "decoy": drug_perturbation_text(masked, DECOY_SMILES, concentration_um),
             "none": f"Drug name: {masked}\nConcentration: {concentration_um} uM",
+            "name_only": drug_perturbation_text(drug_name, DECOY_SMILES, concentration_um),
+            # Semantically identical to "true": only the formatting differs.
+            "null": drug_perturbation_text(drug_name, smiles, f"{float(concentration_um):.2f}"),
         }
         return {k: build_prompt(v, source, mean_g) for k, v in texts.items()}
