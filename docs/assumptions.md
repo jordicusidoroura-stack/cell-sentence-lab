@@ -165,6 +165,36 @@ perturbation work is open ground.
 
 ---
 
+## Assumption 10: a mechanistic model earns its conclusions from its mechanism
+
+**Where it is used.** Notebook 14, the DNA-repair and synthetic-lethality model.
+
+**What is assumed.** That saturable repair capacity, an error-prone backup
+pathway and single-hit killing are enough structure to reproduce the
+qualitative behaviour of platinum selectivity, PARP-inhibitor synthetic
+lethality and resistance by reversion — and that nothing quantitative follows,
+because no parameter is fitted to any measurement.
+
+**Falsification.** The model is wrong as a teaching device if any of its three
+shapes disappears under a reasonable reparameterization: the interior maximum
+of the survival difference, the superadditivity of the platinum/PARPi
+combination, or the proportionality between nadir burden and revertant
+fraction. `tests/test_repair.py` pins all three, so a parameter change that
+destroys one fails the suite rather than passing silently.
+
+**What would make it quantitative.** Clonogenic survival curves for isogenic
+HR-proficient and HR-deficient lines across a dose range, a measured misrepair
+rate for the backup pathway, and reversion frequencies from sequencing. Even
+then assumption 9's applicability-domain argument applies: parameters fitted in
+a cell line do not transfer to a tumour.
+
+**What it must never be used for.** Any statement about a patient, a tumour or
+a treatment decision. It models DNA repair and nothing else — no drug
+distribution, no immune system, no microenvironment. Those are absent, not
+simplified.
+
+---
+
 ## How to use this list
 
 Pick an assumption, write your prediction and your abandonment criterion

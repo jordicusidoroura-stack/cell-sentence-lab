@@ -30,6 +30,7 @@ in five steps, and each notebook is a step in it.
 | 4 | On a real compound this is clinically unsafe, not merely inaccurate | 89% and 71% of truly toxic patients reported as in range | 11 |
 | 5 | It is an information problem, not a data problem | 4x the data buys 4.6 points; one measurement buys 19 | 12 |
 | 6 | Much of what a drug does to a cell is the generic cost of handling it, and chemistry predicts that part and not the specific one | chemistry tracks toll magnitude at r = 0.99 and target response at r = 0.00 | 13 |
+| 7 | Where the mechanism is known, the same lessons fall out of it rather than out of a model's failure | the selectivity metric reverses the best dose; a synergy score peaks in the cell being spared; the nadir is informative and unmeasurable | 14 |
 
 The conclusion that follows is a research question rather than a result:
 **what is the smallest measurement of a particular system that replaces a large
@@ -63,7 +64,7 @@ run. Full criteria and the state of the published evidence are in
 | H9 | The model knows when it does not know | 10 | laptop | **measured here: conditional** |
 
 **Notebooks with results** (all run, all reproducible on a laptop): 01, 02,
-05, 10, 11, 12, 13. These carry the argument in section 0.
+05, 10, 11, 12, 13, 14. These carry the argument in section 0.
 
 **Notebooks that are scaffolds** (written, never executed against the real
 model, because they need a GPU the author does not have): 03, 04, 06, 07, 08,
@@ -265,6 +266,43 @@ information is not in the training data. For phenytoin the clinical answer is
 not a better model but a blood sample. Notebook 11.
 
 ---
+
+### 4.5 Where the mechanism is known, the same traps appear anyway
+
+Notebook 14 drops the learned models entirely and builds a mechanistic account
+of why a broken repair pathway makes a general poison selective: lesions scale
+with dose, repair is saturable, and homologous recombination is the
+high-fidelity pathway that is missing in a BRCA2-deficient cell. Parameters are
+illustrative and fitted to nothing, so only the shapes are claimable.
+
+Three of them, and two were pre-registered predictions that failed.
+
+**The metric reverses the best dose.** Scored as a ratio, selectivity rises to
+38x and keeps rising. Scored as a difference — how much healthy tissue is kept
+per unit of tumour killed — it peaks at dose 6.00 and is 0.0000 by the top of
+the sweep. Past saturation both cell types die, and selectivity among corpses
+is not selectivity.
+
+**A synergy score peaked in the cell being spared.** Bliss excess for adding a
+PARP inhibitor came out +0.987 in the HR-proficient cell against +0.252 in the
+deficient one, the opposite of the prediction. Bliss independence measures
+curvature, and the proficient cell is the one with spare capacity to saturate.
+Absolute survival under the combination — 0.2977 against 0.0187 — is the
+quantity that matters, and it points the other way.
+
+**The informative number is the unmeasurable one.** The burden at nadir equals
+the resistant subclone's fraction to within a constant (0.317 for every run),
+so depth of response predicts durability exactly. But revertant fractions of
+1e-4, 1e-3 and 1e-2 all bottom out below a detection limit of 0.01 and read as
+the same response, while becoming detectable again at intervals 15, 12 and 8.
+Notebook 12 found that population data cannot supply an individual parameter;
+this finds the individual parameter present, deterministic, and below the
+instrument. And progression scored as 1.2x the nadir is 7 for every run, because
+a scale-free criterion cannot see a difference in scale.
+
+This notebook models DNA repair and nothing else. It is not clinical
+information and predicts nothing about any patient.
+
 
 ## 5. Errors found, and predictions that failed
 

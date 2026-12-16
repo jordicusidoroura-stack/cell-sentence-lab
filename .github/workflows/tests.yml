@@ -37,7 +37,7 @@ jobs:
         run: |
           for nb in 01_cell_sentences 02_baselines 05_mechanism_vs_learning \
                     10_trustworthy_region 11_real_compound_phenytoin \
-                    12_data_versus_information 13_the_toll; do
+                    12_data_versus_information 13_the_toll 14_synthetic_lethality; do
             echo "::group::$nb"
             jupyter execute --kernel_name=python3 --timeout=1200 "$nb.ipynb"
             echo "::endgroup::"
