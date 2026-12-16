@@ -1,0 +1,7 @@
+# Core, enough for notebooks 01 and 02
+numpy>=1.23
+pandas>=1.5
+rdkit>=2023.9
+
+# Notebooks 03 and 04 additionally need, on a GPU machine:
+# torch transformers accelerate safetensors huggingface_hub bitsandbytes

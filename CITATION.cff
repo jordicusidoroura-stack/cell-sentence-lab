@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+title: cell-sentence-lab
+message: A teaching repository for cell-sentence perturbation models.
+type: software
+authors:
+  - name: cell-sentence-lab contributors
+license: MIT
+repository-code: "https://github.com/YOUR-USERNAME/cell-sentence-lab"
