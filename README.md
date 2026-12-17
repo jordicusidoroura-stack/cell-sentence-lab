@@ -352,17 +352,26 @@ target, the mechanism and the zinc-binding group and fell away. That is what
 string matching predicts and what pharmacology does not.
 
 A sharper hypothesis fits all four numbers, generated after the fact and so
-needing its own test: the model matches **literal fragments**, and the fragment
-that matters is the pharmacophore in one particular spelling. Vorinostat and
+needing its own test: the model matches **literal fragments**. Vorinostat and
 aspirin have near-identical character overlap (0.113 against 0.104) and differ
-six-fold in output; the single 4-gram vorinostat shares and aspirin does not is
-`=O)N`, the hydroxamic acid written canonically. In the rewrite that same group
-is present but spelled `C(NO)=O`, and the similarity disappears with it.
+six-fold in output, and the single 4-gram vorinostat shares and aspirin does
+not is `=O)N`.
 
-So the pharmacophore is doing work, as a substring rather than as chemistry.
-The pre-registered test is one more arm: vorinostat rewritten so its hydroxamic
-acid falls out of canonical orientation. If it drops to aspirin's level, the
-fragment account holds; if it does not, that account is wrong.
+That 4-gram is worth looking at closely, because an earlier draft of this
+section described it wrongly. It is **not the same functional group in the two
+molecules**: in panobinostat it belongs to the hydroxamic acid `C(=O)NO`, the
+group that chelates zinc in the HDAC active site; in vorinostat it belongs to
+the anilide `C(=O)Nc1ccccc1`, which is not the pharmacophore at all. Two
+different pieces of chemistry that happen to be spelled the same way. The
+coincidence is orthographic.
+
+The pre-registered test is one more arm, now in the series: **vorinostat
+rewritten** — identical InChIKey, sharing with the reference exactly the
+4-grams aspirin shares and nothing more (text overlap 0.089, below aspirin's
+0.104). If it drops to aspirin's level, one accidental 4-gram carried the whole
+gap and the fragment account is complete. If it holds, something non-textual
+separates vorinostat from aspirin, and that contradicts the panobinostat
+rewrite — in which case both results stand and neither is rounded away.
 
 **What this licenses, and what it does not.** One synthetic cell, five prompts,
 4-bit weights, one HDAC series, greedy decoding, one rewriting out of 351. It

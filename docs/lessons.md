@@ -88,9 +88,13 @@ pharmacology. It did. But character overlap — the SMILES as literal text — h
 not been measured, and it turned out to track chemical similarity closely
 enough to explain most of the result.
 
-Worse, the pharmacophore is *also a substring*. The hydroxamic acid that
-chelates zinc in the HDAC active site is a chemical feature and the characters
-`=O)N` at the same time. Any experiment that varies one varies the other.
+Worse, chemistry and spelling collide in a way that is easy to describe
+wrongly — and this document's first draft did. The one 4-gram separating
+vorinostat from aspirin is `=O)N`, which looks like the pharmacophore. It is
+the hydroxamic acid in panobinostat, but in vorinostat the same four characters
+are part of the anilide, a different group entirely. The match was never
+chemical. Only writing out where the substring actually occurs in each molecule
+showed that, and it changed the experiment that follows from it.
 
 Only two contrasts in the whole series were free of it: the same molecule
 written another way (identical chemistry, least similar string), and vorinostat

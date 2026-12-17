@@ -130,17 +130,19 @@ def test_the_rewritten_arm_is_literally_the_same_molecule():
     assert by_key["same_molecule_rewritten"].smiles != by_key["reference"].smiles
 
 
-def test_the_rewritten_arm_is_the_least_similar_as_text():
-    """And that is the point: identical chemistry, maximally different string.
+def test_both_rewritten_arms_sit_below_the_unrelated_floor_as_text():
+    """Identical chemistry, and a string more different than the control's.
 
-    If the rewrite were textually close to the reference, a high score for it
-    would prove nothing. It is the least similar arm of all, below aspirin.
+    What a rewritten arm must satisfy is not "least similar of all" -- there
+    are two of them now, and they compete -- but "less similar than aspirin".
+    Aspirin is the arm whose score means 'unrelated compound'. A rewrite that
+    is textually further from the reference than aspirin is cannot have earned
+    a high score from character overlap, which is the whole point of it.
     """
     by_key = {c.key: c for c in STRUCTURE_VS_PHARMACOLOGY}
-    rewritten = by_key["same_molecule_rewritten"].text_overlap_to_reference
-    others = [c.text_overlap_to_reference for c in STRUCTURE_VS_PHARMACOLOGY
-              if c.key not in ("reference", "same_molecule_rewritten")]
-    assert rewritten < min(others), "the rewrite must be the least similar string"
+    floor = by_key["unrelated"].text_overlap_to_reference
+    for key in ("same_molecule_rewritten", "same_class_no_shared_fragment"):
+        assert by_key[key].text_overlap_to_reference < floor, key
 
 
 def test_text_overlap_cannot_explain_a_vorinostat_aspirin_gap():
@@ -168,3 +170,31 @@ def test_recorded_text_overlaps_match_the_smiles():
     for c in STRUCTURE_VS_PHARMACOLOGY:
         got = overlap(c.smiles, ref)
         assert abs(got - c.text_overlap_to_reference) < 0.005, f"{c.key}: {got:.3f}"
+
+
+def test_the_vorinostat_pair_isolates_one_four_gram():
+    """The two vorinostat arms are the same molecule, one 4-gram apart.
+
+    `=O)N` is a hydroxamic acid in panobinostat and an anilide in vorinostat:
+    the same four characters standing for different chemistry. The pair tests
+    whether that coincidence carried the whole vorinostat-aspirin gap.
+    """
+    pytest.importorskip("rdkit")
+    from rdkit import Chem
+    by_key = {c.key: c for c in STRUCTURE_VS_PHARMACOLOGY}
+    a, b = by_key["same_class_other_scaffold"], by_key["same_class_no_shared_fragment"]
+    assert Chem.MolToInchiKey(Chem.MolFromSmiles(a.smiles)) == \
+           Chem.MolToInchiKey(Chem.MolFromSmiles(b.smiles))
+    assert a.tanimoto_to_reference == b.tanimoto_to_reference
+    assert "=O)N" in a.smiles and "=O)N" not in b.smiles
+
+
+def test_the_rewritten_vorinostat_shares_only_what_aspirin_shares():
+    """Otherwise the arm does not isolate the fragment it was built to isolate."""
+    def grams(s, n=4):
+        return {s[i:i + n] for i in range(len(s) - n + 1)}
+
+    by_key = {c.key: c for c in STRUCTURE_VS_PHARMACOLOGY}
+    ref = grams(by_key["reference"].smiles)
+    assert ref & grams(by_key["same_class_no_shared_fragment"].smiles) == \
+           ref & grams(by_key["unrelated"].smiles)

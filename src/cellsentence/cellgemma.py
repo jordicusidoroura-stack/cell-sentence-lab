@@ -218,11 +218,12 @@ class SeriesCompound:
 # Three quantities that usually travel together are pulled apart here:
 # molecular identity, structural similarity, and similarity as *text*.
 #
-#   arm                    Tanimoto  text   same molecule  pharmacophore
-#   same_molecule_rewritten   1.000  0.093       YES            present
-#   pharmacophore_removed     0.827  0.833       no             GONE
-#   same_class_other_scaffold 0.190  0.113       no             present
-#   unrelated                 0.143  0.104       no             absent
+#   arm                           Tanimoto  text   same molecule  pharmacophore
+#   same_molecule_rewritten          1.000  0.093       YES            present
+#   pharmacophore_removed            0.827  0.833       no             GONE
+#   same_class_other_scaffold        0.190  0.113       no             present
+#   same_class_no_shared_fragment    0.190  0.089       no             present
+#   unrelated                        0.143  0.104       no             absent
 #
 # The rewritten arm is the control that settles it. It is panobinostat --
 # identical InChIKey, Tanimoto 1.000, E-alkene intact -- written by walking the
@@ -232,9 +233,12 @@ class SeriesCompound:
 #   keys on characters  -> the rewrite scores like the unrelated arms
 #   has any molecular representation -> the rewrite scores near the noise floor
 #
-# Note also that vorinostat and aspirin have nearly the same text overlap
-# (0.113 against 0.104). Any gap between those two arms cannot be character
-# similarity, whatever else it is.
+# Vorinostat and aspirin have nearly the same text overlap (0.113 against
+# 0.104), and the single 4-gram that separates them is `=O)N` -- which belongs
+# to a hydroxamic acid in panobinostat and to an anilide in vorinostat. Same
+# four characters, different chemistry. The rewritten-vorinostat arm removes
+# that coincidence while keeping the molecule, so the pair of vorinostat arms
+# tests whether that one 4-gram was carrying the whole gap.
 STRUCTURE_VS_PHARMACOLOGY = (
     SeriesCompound(
         "reference", "Panobinostat",
@@ -270,6 +274,21 @@ STRUCTURE_VS_PHARMACOLOGY = (
         "zinc-binding group, completely different scaffold. Its text overlap "
         "with the reference is within 0.01 of aspirin's, so a gap between "
         "those two arms is not explained by characters.",
+    ),
+    SeriesCompound(
+        "same_class_no_shared_fragment", "Vorinostat, rewritten",
+        "C(=O)(NO)CCCCCCC(Nc1ccccc1)=O",
+        "constructed here", 0.190, 0.089, True, False,
+        "Vorinostat again -- identical InChIKey to the arm above -- written so "
+        "that it no longer shares the one 4-gram that separated it from "
+        "aspirin. That 4-gram is `=O)N`, and it is worth saying exactly what it "
+        "is: in panobinostat it belongs to the hydroxamic acid C(=O)NO, in "
+        "vorinostat to the anilide C(=O)Nc1ccccc1. Two different functional "
+        "groups that happen to be spelled alike. This arm removes the "
+        "coincidence and keeps the molecule. Pre-registered: if the model "
+        "matches literal fragments, this falls to aspirin's level; if something "
+        "non-textual separated vorinostat from aspirin, it stays near "
+        "vorinostat's.",
     ),
     SeriesCompound(
         "unrelated", "Aspirin",
