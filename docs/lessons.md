@@ -234,6 +234,26 @@ one a placeholder would have allowed.
 **A placeholder can only confirm you.** Naming the thing is what lets the model
 disagree.
 
+## 13. Draw where the model stops knowing
+
+The regimen page shades the stretch past the model's horizon rather than
+plotting confidently into it, and labels the maintenance agents by whether
+they are derived or assumed. Both marks came from the same reader's sentence:
+a trajectory ends in *"a certain unknown ground afterwards"*.
+
+That is notebook 10's applicability domain, drawn instead of argued. A curve
+that continues past the evidence looks exactly like a curve that does not, and
+the reader cannot tell which they are looking at unless the figure says so.
+
+The same applies within a figure, not only past its edge. In this model the
+platinum and PARP arms are mechanical consequences of DNA repair; the
+immune-independent agent is a number chosen to stand for something whose
+mechanism never touches DNA. Drawn in the same style, with the same line
+weight, they would read as equally earned. They are not, and the banner says
+which is which.
+
+**An extrapolation that is not marked is a claim.**
+
 ---
 
 ## The one-line version

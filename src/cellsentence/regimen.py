@@ -26,7 +26,8 @@ import numpy as np
 
 from .repair import RepairParams, survival
 
-__all__ = ["Regimen", "deliverable_cycles", "run_regimen", "REGROWTH_PER_PERIOD"]
+__all__ = ["Regimen", "deliverable_cycles", "run_regimen", "trajectory",
+           "REGROWTH_PER_PERIOD"]
 
 REGROWTH_PER_PERIOD = 1.9
 
@@ -153,4 +154,107 @@ def run_regimen(revertant_fraction: float, regimen: Regimen, *, n_periods: int =
             0.0, True, regimen.maintenance == "parp", p))
             if regimen.maintenance != "hr_independent"
             else regimen.hr_independent_survival * REGROWTH_PER_PERIOD,
+    }
+
+
+# Toxicity per unit of platinum dose per cycle. Calibrated so that six cycles
+# at dose 8 spend the whole allowance, which is the regimen notebook 15 uses.
+# Illustrative, like everything else here.
+PLATINUM_TOXICITY_PER_UNIT_DOSE = 0.0208
+
+
+def trajectory(revertant_fraction: float, regimen: Regimen, *,
+               platinum_allowance: float = 1.0,
+               maintenance_allowance: float = 1.0,
+               maintenance_toxicity_per_period: float = 0.055,
+               n_periods: int = 36, known_horizon: int = 24,
+               detection_limit: float = 0.01,
+               params: RepairParams | None = None) -> dict:
+    """The whole course: induction to its toxicity limit, the switch, then its limit.
+
+    Two separate allowances, not one. Platinum toxicity and the toxicity of a
+    maintenance agent fall on different organs by different mechanisms, so they
+    do not draw on a common account: finishing induction does not forbid
+    maintenance, and immune-related toxicity can end maintenance while the
+    platinum allowance is irrelevant to it.
+
+    Each phase runs until its own allowance is spent. After both, nothing is
+    being given, and past ``known_horizon`` the model is extrapolating with
+    nothing to support it -- the notebook-10 argument, drawn rather than
+    argued. Treat that stretch as unknown ground, not as prediction.
+
+    **The maintenance agent's potency and toxicity are assumed, not derived.**
+    For ``"parp"`` the *resistance* is mechanical -- it follows from the repair
+    model -- but the toxicity is a number chosen here. For
+    ``"hr_independent"``, standing in for something like checkpoint blockade,
+    nothing at all is derived: that mechanism does not route through DNA
+    damage, so the chain of reasoning from adduct to response does not reach
+    it. It is in the model as a phenomenological agent and must be read as one.
+    """
+    p = params or RepairParams()
+    if not 0.0 <= revertant_fraction <= 1.0:
+        raise ValueError("revertant_fraction must be a fraction")
+    for name, value in (("platinum_allowance", platinum_allowance),
+                        ("maintenance_allowance", maintenance_allowance),
+                        ("maintenance_toxicity_per_period", maintenance_toxicity_per_period)):
+        if value < 0:
+            raise ValueError(f"{name} must be non-negative")
+
+    dose = regimen.delivered_dose
+    tox_per_cycle = dose * PLATINUM_TOXICITY_PER_UNIT_DOSE
+    sensitive, revertant = 1.0 - revertant_fraction, revertant_fraction
+
+    burden, share, phase = [1.0], [revertant_fraction], []
+    tox_plat, tox_maint = [0.0], [0.0]
+    used_plat = used_maint = 0.0
+
+    for period in range(n_periods):
+        can_treat = tox_per_cycle > 0 and used_plat + tox_per_cycle <= platinum_allowance + 1e-12
+        can_maintain = (regimen.maintenance != "none"
+                        and used_maint + maintenance_toxicity_per_period
+                        <= maintenance_allowance + 1e-12)
+        if can_treat:
+            g_sens = _net_growth(dose, False, False, p)
+            g_rev = _net_growth(dose, True, False, p)
+            used_plat += tox_per_cycle
+            phase.append("induction")
+        elif can_maintain:
+            if regimen.maintenance == "parp":
+                g_sens = _net_growth(0.0, False, True, p)
+                g_rev = _net_growth(0.0, True, True, p)
+            else:
+                g_sens = g_rev = regimen.hr_independent_survival * REGROWTH_PER_PERIOD
+            used_maint += maintenance_toxicity_per_period
+            phase.append("maintenance")
+        else:
+            g_sens = g_rev = REGROWTH_PER_PERIOD
+            phase.append("off treatment")
+        sensitive *= g_sens
+        revertant *= g_rev
+        total = sensitive + revertant
+        burden.append(total)
+        share.append(revertant / total if total > 0 else float("nan"))
+        tox_plat.append(used_plat)
+        tox_maint.append(used_maint)
+
+    burden = np.asarray(burden)
+    nadir_i = int(np.argmin(burden))
+    after = burden[nadir_i:]
+    back = np.flatnonzero(after >= detection_limit)
+    return {
+        "burden": burden,
+        "revertant_share": np.asarray(share),
+        "phase": phase,
+        "toxicity_platinum": np.asarray(tox_plat),
+        "toxicity_maintenance": np.asarray(tox_maint),
+        "platinum_allowance": platinum_allowance,
+        "maintenance_allowance": maintenance_allowance,
+        "induction_periods": phase.count("induction"),
+        "maintenance_periods": phase.count("maintenance"),
+        "dose_delivered": dose,
+        "dose_was_clipped": regimen.dose_per_cycle > regimen.max_dose_per_cycle,
+        "nadir": float(burden[nadir_i]),
+        "nadir_period": nadir_i,
+        "time_to_detectable": float(nadir_i + back[0]) if back.size else float("nan"),
+        "known_horizon": known_horizon,
     }

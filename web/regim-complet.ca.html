@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El curs sencer: inducció, canvi, manteniment i terra desconeguda</title>
+<style>
+  :root{--tinta:#1a1a1a;--suau:#6b6b6b;--fons:#fbfaf8;--linia:#e2ddd5;
+        --ind:#3B6EA8;--man:#2E7D5B;--off:#9a948b;--perill:#C2492C}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fons);color:var(--tinta);
+       font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       padding:28px 20px 60px}
+  .cos{max-width:1000px;margin:0 auto}
+  h1{font-size:25px;margin:0 0 6px;letter-spacing:-.2px}
+  .subtitol{color:var(--suau);margin:0 0 20px;font-size:15px}
+  .caixa{background:#fff;border:1px solid var(--linia);border-radius:10px;padding:16px 18px;margin-bottom:18px}
+  .caixa p{margin:0 0 10px}.caixa p:last-child{margin:0}
+  .avis{border-left:3px solid var(--perill)}
+  .controls{display:flex;gap:26px;flex-wrap:wrap}
+  .ctrl{flex:1;min-width:230px}
+  .ctrl label{display:block;font-size:13px;color:var(--suau);margin-bottom:6px}
+  .ctrl b{color:var(--tinta);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--ind)}
+  select{width:100%;padding:6px 8px;border:1px solid var(--linia);border-radius:6px;
+         background:#fff;font-size:14px;color:var(--tinta)}
+  svg{width:100%;height:auto;display:block}
+  .llegenda{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--suau);margin:4px 0 0}
+  .llegenda span{display:flex;align-items:center;gap:6px}
+  .mostra{width:16px;height:10px;border-radius:2px;display:inline-block}
+  table{border-collapse:collapse;width:100%;margin-top:16px;background:#fff;
+        border:1px solid var(--linia);border-radius:10px;overflow:hidden;font-size:14px}
+  th,td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--linia);font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left}
+  th{background:#f4f1ec;font-weight:600;font-size:13px;color:var(--suau)}
+  tr:last-child td{border-bottom:none}
+  .nota{margin-top:22px;font-size:14px;color:var(--suau);border-top:1px solid var(--linia);padding-top:16px}
+  .nota b{color:var(--tinta)}
+  code{background:#f0ece6;padding:1px 5px;border-radius:4px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="cos">
+  <h1>El curs sencer</h1>
+  <p class="subtitol">Inducció fins on la toxicitat deixa, el canvi, el manteniment, i el que ve després</p>
+
+  <div class="caixa">
+    <p>A dalt, la càrrega tumoral. A baix, <b>dues toxicitats que s'acumulen</b>, cadascuna amb
+    el seu límit: la banda vermella és el que no es pot travessar. Quan una s'esgota, aquell
+    tractament <b>s'acaba</b> — no perquè deixi de funcionar, sinó perquè no se'n pot donar més.</p>
+    <p>Són dos comptes separats, no un: la toxicitat del platí i la d'un agent de manteniment
+    cauen sobre òrgans diferents per mecanismes diferents. Acabar la quimioteràpia no impedeix
+    el manteniment.</p>
+  </div>
+
+  <div class="caixa avis">
+    <p><b>Fins on arriba el raonament des del DNA.</b> El platí i l'inhibidor de PARP estan
+    derivats del mecanisme de reparació: la resistència creuada entre tots dos <b>no està
+    programada</b>, surt de la recombinació homòloga recuperada. L'agent
+    <b>independent de la reparació</b> —com la immunoteràpia— <b>no</b>. Aquell mecanisme no
+    passa pel dany al DNA, així que la seva potència i la seva toxicitat són <b>números
+    assumits</b>, no derivats. Està al model com a agent fenomenològic i s'ha de llegir així.</p>
+  </div>
+
+  <div class="caixa controls">
+    <div class="ctrl">
+      <label>Dosi de platí per cicle: <b id="vDosi"></b> <span id="vClip"></span></label>
+      <input type="range" id="dosi" min="3" max="16" step="0.5" value="8">
+    </div>
+    <div class="ctrl">
+      <label>Comença amb <b id="vFrac"></b> resistents</label>
+      <input type="range" id="frac" min="-5" max="-1" step="1" value="-4">
+    </div>
+    <div class="ctrl">
+      <label>Després de la inducció</label>
+      <select id="mant">
+        <option value="none">res, només observació</option>
+        <option value="parp" selected>inhibidor de PARP (derivat del mecanisme)</option>
+        <option value="hr_independent">agent independent de la reparació (assumit)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="caixa">
+    <svg id="gCarrega" viewBox="0 0 900 290"></svg>
+    <div class="llegenda">
+      <span><i class="mostra" style="background:#3B6EA8;opacity:.18"></i>inducció amb platí</span>
+      <span><i class="mostra" style="background:#2E7D5B;opacity:.18"></i>manteniment</span>
+      <span><i class="mostra" style="background:#9a948b;opacity:.15"></i>sense tractament</span>
+      <span><i class="mostra" style="background:repeating-linear-gradient(45deg,#ccc,#ccc 3px,#fff 3px,#fff 6px)"></i>terra desconeguda</span>
+    </div>
+  </div>
+
+  <div class="caixa">
+    <svg id="gTox" viewBox="0 0 900 200"></svg>
+    <div class="llegenda">
+      <span><i class="mostra" style="background:#3B6EA8"></i>toxicitat acumulada del platí</span>
+      <span><i class="mostra" style="background:#2E7D5B"></i>toxicitat acumulada del manteniment</span>
+      <span><i class="mostra" style="background:#C2492C;opacity:.3"></i>per sobre del límit: no es pot donar</span>
+    </div>
+  </div>
+
+  <table id="taula"><tbody></tbody></table>
+  <p class="nota" id="conclusio"></p>
+
+  <p class="nota">
+    <b>Què és i què no és.</b> Paràmetres <b>il·lustratius</b>, cap d'ells ajustat a una mesura.
+    Cap número d'aquí és una quantitat sobre el món i això <b>no és informació clínica</b>.
+    Els períodes són passos del model. La càrrega 1,0 són 10⁹ cèl·lules i per sota d'1 cèl·lula
+    no queda res; el model, però, <b>no sap extingir-se</b> i continua multiplicant fraccions.
+    Més enllà de l'horitzó marcat no hi ha res que sostingui el que dibuixa: és extrapolació.
+    El codi és <code>cellsentence.regimen</code> del repositori <b>cell-sentence-lab</b>,
+    quadern 15, i els valors d'aquesta pàgina estan verificats contra ell.
+  </p>
+</div>
+
+<script>
+// ---8<--- MODEL (verificat contra cellsentence.regimen)
+const P = {kL:1.0, vHr:8.0, vAlt:2.0, km:4.0, phi:0.25, lethal:2.0, parpLoad:3.0};
+const REBROT = 1.9, TOX_PER_DOSI = 0.0208, N0 = 1e9, UNA_CELLULA = 1/N0;
+
+function supervivencia(dosi, hrFunciona, parp){
+  const L = P.kL*dosi + (parp ? P.parpLoad : 0);
+  const vTot = (hrFunciona ? P.vHr : 0) + P.vAlt;
+  if (vTot === 0) return Math.exp(-L/P.lethal);
+  let flux = L > 0 ? (vTot*L)/(P.km+L) : 0;
+  flux = Math.min(flux, L);
+  const respatller = flux*(P.vAlt/vTot);
+  return Math.exp(-((L-flux) + P.phi*respatller)/P.lethal);
+}
+function creixement(dosi, hr, parp){ return supervivencia(dosi, hr, parp)*REBROT; }
+
+function trajectoria(fraccio, dosi, manteniment, opc){
+  const o = Object.assign({dosiMax:12.0, quotaPlati:1.0, quotaMant:1.0,
+                           toxMantPeriode:0.055, nPeriodes:36, supIndep:0.42}, opc||{});
+  const d = Math.min(dosi, o.dosiMax);
+  const toxCicle = d*TOX_PER_DOSI;
+  let sens = 1-fraccio, rev = fraccio, usatP = 0, usatM = 0;
+  const carrega=[1.0], txP=[0.0], txM=[0.0], fases=[];
+  for (let i = 0; i < o.nPeriodes; i++){
+    const potTractar = toxCicle > 0 && usatP + toxCicle <= o.quotaPlati + 1e-12;
+    const potMantenir = manteniment !== 'none' && usatM + o.toxMantPeriode <= o.quotaMant + 1e-12;
+    let gS, gR;
+    if (potTractar){
+      gS = creixement(d, false, false); gR = creixement(d, true, false);
+      usatP += toxCicle; fases.push('induction');
+    } else if (potMantenir){
+      if (manteniment === 'parp'){ gS = creixement(0, false, true); gR = creixement(0, true, true); }
+      else { gS = gR = o.supIndep*REBROT; }
+      usatM += o.toxMantPeriode; fases.push('maintenance');
+    } else { gS = gR = REBROT; fases.push('off treatment'); }
+    sens *= gS; rev *= gR;
+    carrega.push(sens+rev); txP.push(usatP); txM.push(usatM);
+  }
+  return {carrega, txP, txM, fases, dosi:d, retallada: dosi > o.dosiMax};
+}
+// ---8<--- FI MODEL
+
+const N = 36, HORITZO = 24;
+const W1=900, H1=290, W2=900, H2=200, M={e:62,d:118,s:16,b:34};
+const MIN_Y = 1e-10;
+// El sostre s'adapta a les dades: retallar la corba seria el mateix artefacte
+// que fa que resultats diferents semblin iguals.
+let MAX_Y = 1e3;
+function sostre(carrega){
+  const m = Math.max(...carrega, 10);
+  return Math.pow(10, Math.ceil(Math.log10(m)));
+}
+const COL = {induction:'#3B6EA8', maintenance:'#2E7D5B', 'off treatment':'#9a948b'};
+const DIG = ['⁰','¹','²','³','⁴','⁵','⁶','⁷','⁸','⁹'];
+const sup = e => (e<0?'⁻':'') + String(Math.abs(e)).split('').map(d=>DIG[+d]).join('');
+
+const x  = (i,W) => M.e + (i/N)*(W-M.e-M.d);
+const y1 = v => { const c=Math.min(Math.max(v,MIN_Y),MAX_Y);
+  return H1-M.b - ((Math.log10(c)-Math.log10(MIN_Y))/(Math.log10(MAX_Y)-Math.log10(MIN_Y)))*(H1-M.s-M.b); };
+const y2 = v => H2-M.b - Math.min(v,1.35)/1.35*(H2-M.s-M.b);
+
+function bandes(t, W, H){
+  let s = '', i = 0;
+  while (i < N){
+    let j = i; while (j+1 < N && t.fases[j+1] === t.fases[i]) j++;
+    s += `<rect x="${x(i,W)}" y="${M.s}" width="${x(j+1,W)-x(i,W)}" height="${H-M.b-M.s}"
+           fill="${COL[t.fases[i]]}" opacity="${t.fases[i]==='off treatment'?0.10:0.15}"/>`;
+    i = j+1;
+  }
+  s += `<rect x="${x(HORITZO,W)}" y="${M.s}" width="${x(N,W)-x(HORITZO,W)}" height="${H-M.b-M.s}"
+         fill="url(#ratlles)"/>`;
+  s += `<line x1="${x(HORITZO,W)}" y1="${M.s}" x2="${x(HORITZO,W)}" y2="${H-M.b}"
+         stroke="#8c8c8c" stroke-width="1" stroke-dasharray="3 3"/>`;
+  return s;
+}
+const DEFS = `<defs><pattern id="ratlles" width="7" height="7" patternTransform="rotate(45)"
+  patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#ffffff" opacity="0"/>
+  <line x1="0" y1="0" x2="0" y2="7" stroke="#b5b5b5" stroke-width="2.4" opacity="0.5"/></pattern></defs>`;
+
+function dibuixa(){
+  const dosi = parseFloat(document.getElementById('dosi').value);
+  const frac = Math.pow(10, parseFloat(document.getElementById('frac').value));
+  const mant = document.getElementById('mant').value;
+  const t = trajectoria(frac, dosi, mant);
+  MAX_Y = sostre(t.carrega);
+
+  document.getElementById('vDosi').textContent = t.dosi.toFixed(1);
+  document.getElementById('vClip').textContent = t.retallada
+    ? '— demanaves ' + dosi.toFixed(1) + ', retallada al màxim tolerat' : '';
+  const q = Math.round(1/frac);
+  document.getElementById('vFrac').textContent = '1 de cada ' + q.toLocaleString('ca-ES');
+
+  // --- panell 1: carrega ---
+  let s = DEFS + bandes(t, W1, H1);
+  const eTop = Math.round(Math.log10(MAX_Y));
+  for (let e = -9; e <= eTop; e += 3){
+    const yy = y1(Math.pow(10,e));
+    s += `<line x1="${M.e}" y1="${yy}" x2="${W1-M.d}" y2="${yy}" stroke="#e6e0d7" stroke-width="1"/>`;
+    s += `<text x="${M.e-7}" y="${yy+4}" text-anchor="end" font-size="10" fill="#9a948b">10${sup(e)}</text>`;
+  }
+  s += `<line x1="${M.e}" y1="${y1(1)}" x2="${W1-M.d}" y2="${y1(1)}" stroke="#b9b2a7" stroke-width="1"/>`;
+  s += `<text x="${W1-M.d+5}" y="${y1(1)+4}" font-size="10" fill="#9a948b">mida inicial</text>`;
+  s += `<line x1="${M.e}" y1="${y1(0.01)}" x2="${W1-M.d}" y2="${y1(0.01)}" stroke="#9a948b" stroke-width="1" stroke-dasharray="4 3"/>`;
+  s += `<text x="${W1-M.d+5}" y="${y1(0.01)+4}" font-size="10" fill="#9a948b">llindar visible</text>`;
+  s += `<line x1="${M.e}" y1="${y1(UNA_CELLULA)}" x2="${W1-M.d}" y2="${y1(UNA_CELLULA)}" stroke="#2E7D5B" stroke-width="1.2"/>`;
+  s += `<text x="${W1-M.d+5}" y="${y1(UNA_CELLULA)+4}" font-size="10" fill="#2E7D5B">1 cèl·lula</text>`;
+  s += `<polyline points="${t.carrega.map((v,i)=>`${x(i,W1).toFixed(1)},${y1(v).toFixed(1)}`).join(' ')}"
+         fill="none" stroke="#1a1a1a" stroke-width="2.3" stroke-linejoin="round"/>`;
+  s += `<text transform="translate(14,${(M.s+H1-M.b)/2}) rotate(-90)" text-anchor="middle"
+         font-size="10.5" fill="#6b6b6b">↓ menys tumor és millor</text>`;
+  s += `<text x="${x(HORITZO,W1)+5}" y="${M.s+12}" font-size="10" fill="#8c8c8c">terra desconeguda</text>`;
+  for (let i = 0; i <= N; i += 6)
+    s += `<text x="${x(i,W1)}" y="${H1-M.b+15}" text-anchor="middle" font-size="10" fill="#9a948b">${i}</text>`;
+  s += `<line x1="${M.e}" y1="${H1-M.b}" x2="${W1-M.d}" y2="${H1-M.b}" stroke="#cfc8bd"/>`;
+  document.getElementById('gCarrega').innerHTML = s;
+
+  // --- panell 2: toxicitats ---
+  let u = DEFS + bandes(t, W2, H2);
+  u += `<rect x="${M.e}" y="${M.s}" width="${W2-M.e-M.d}" height="${y2(1)-M.s}" fill="#C2492C" opacity="0.14"/>`;
+  u += `<line x1="${M.e}" y1="${y2(1)}" x2="${W2-M.d}" y2="${y2(1)}" stroke="#C2492C" stroke-width="1.4"/>`;
+  u += `<text x="${W2-M.d+5}" y="${y2(1)+4}" font-size="10" fill="#C2492C">límit</text>`;
+  u += `<text x="${M.e+6}" y="${M.s+13}" font-size="10" fill="#C2492C">no es pot travessar</text>`;
+  for (const [clau, color] of [['txP','#3B6EA8'],['txM','#2E7D5B']])
+    u += `<polyline points="${t[clau].map((v,i)=>`${x(i,W2).toFixed(1)},${y2(v).toFixed(1)}`).join(' ')}"
+           fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  for (const v of [0, 0.5, 1.0]){
+    u += `<text x="${M.e-7}" y="${y2(v)+4}" text-anchor="end" font-size="10" fill="#9a948b">${v.toFixed(1)}</text>`;
+  }
+  u += `<text transform="translate(14,${(M.s+H2-M.b)/2}) rotate(-90)" text-anchor="middle"
+         font-size="10.5" fill="#6b6b6b">toxicitat acumulada</text>`;
+  for (let i = 0; i <= N; i += 6)
+    u += `<text x="${x(i,W2)}" y="${H2-M.b+15}" text-anchor="middle" font-size="10" fill="#9a948b">${i}</text>`;
+  u += `<line x1="${M.e}" y1="${H2-M.b}" x2="${W2-M.d}" y2="${H2-M.b}" stroke="#cfc8bd"/>`;
+  u += `<text x="${(M.e+W2-M.d)/2}" y="${H2-6}" text-anchor="middle" font-size="11" fill="#6b6b6b">període</text>`;
+  document.getElementById('gTox').innerHTML = u;
+
+  // --- taula i conclusio ---
+  const nInd = t.fases.filter(f=>f==='induction').length;
+  const nMan = t.fases.filter(f=>f==='maintenance').length;
+  const nadir = Math.min(...t.carrega), iNadir = t.carrega.indexOf(nadir);
+  let visible = 'no dins l\'horitzó';
+  for (let k = iNadir; k <= HORITZO; k++) if (t.carrega[k] >= 0.01){ visible = 'període '+k; break; }
+  document.querySelector('#taula tbody').innerHTML = `
+    <tr><td>Cicles de platí que la toxicitat permet</td><td>${nInd}</td></tr>
+    <tr><td>Períodes de manteniment fins al seu límit</td><td>${nMan}</td></tr>
+    <tr><td>Cèl·lules al pitjor moment</td><td>${(nadir*N0).toLocaleString('ca-ES',{maximumFractionDigits:0})}</td></tr>
+    <tr><td>Torna a ser visible</td><td>${visible}</td></tr>`;
+
+  const gRev = mant === 'hr_independent' ? 0.42*REBROT
+             : mant === 'parp' ? creixement(0,true,true) : REBROT;
+  let txt;
+  if (mant === 'none'){
+    txt = `Sense res després de la inducció, el que ha sobreviscut creix a ${REBROT} per període.`;
+  } else if (gRev > 1){
+    txt = `El manteniment <b>no conté el clon resistent</b>: creix a ${gRev.toFixed(3)} per període,
+      davant de ${REBROT} sense res. Ha recuperat la reparació que l'inhibidor de PARP explota,
+      i per això li resisteix pel mateix motiu que resisteix el platí.`;
+  } else {
+    txt = `El manteniment sí conté el clon resistent (${gRev.toFixed(3)} per període), perquè el
+      seu mecanisme no passa per la reparació que el clon ha recuperat. <b>Però aquesta potència
+      és un número assumit</b>, no derivat del dany al DNA: no es pot llegir com una predicció.`;
+  }
+  txt += ` I quan les dues toxicitats s'esgoten, al període ${nInd+nMan}, ja no es dóna res:
+    tot el que ve després és el tumor sense oposició, i a partir del període ${HORITZO} el model
+    extrapola sense res que el sostingui.`;
+  document.getElementById('conclusio').innerHTML = txt;
+}
+for (const id of ['dosi','frac','mant'])
+  document.getElementById(id).addEventListener('input', dibuixa);
+dibuixa();
+</script>
+</body>
+</html>

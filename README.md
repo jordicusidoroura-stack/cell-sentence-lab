@@ -77,11 +77,22 @@ method — the nine findings that arrived repeatedly, by different roads, each
 pointing at the run that produced it. It is the shortest useful entry point to
 this repository.
 
+Two pages open by double-clicking, with no server, no libraries and no
+network, each checked numerically against the module it draws. Both are in
+Catalan.
+
 [web/llindar-deteccio.ca.html](web/llindar-deteccio.ca.html) is notebook 14's
-detection-limit result as a page you can open by double-clicking: drag the
-threshold and watch four clearly different tumours collapse into the same
-reading. No server, no libraries, no network. Its model is checked against
-`cellsentence.repair` numerically, and it is in Catalan.
+detection limit: drag the threshold and watch four clearly different tumours
+collapse into the same reading.
+
+[web/regim-complet.ca.html](web/regim-complet.ca.html) is notebook 15's whole
+course: induction until the platinum allowance is spent, the switch,
+maintenance until its own allowance is spent, and then unknown ground. Two
+toxicity tracks with a red forbidden band, and the region past the model's
+horizon hatched out, because beyond it there is nothing holding the curve up.
+Its banner says which agents are derived from the DNA-repair mechanism and
+which are phenomenological, since immune-mediated killing does not route
+through DNA damage and cannot be derived from it.
 
 **Notebooks that are scaffolds** (written, never executed against the real
 model, because they need a GPU the author does not have): 03, 04, 04b, 06, 07,
