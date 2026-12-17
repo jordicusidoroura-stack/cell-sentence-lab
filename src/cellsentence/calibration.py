@@ -20,8 +20,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-__all__ = ["Anchor", "ANCHORS", "INVENTED", "CALIBRATED", "parp_ic50",
-           "ic50_ratio", "shape_report"]
+__all__ = ["Anchor", "ANCHORS", "INVENTED", "CALIBRATED", "FALSIFICATION",
+           "parp_ic50", "ic50_ratio", "shape_report"]
 
 
 @dataclass(frozen=True)
@@ -72,14 +72,82 @@ ANCHORS = (
         "notebook 15 passes it: the model predicts maintenance cannot control a "
         "clone that regained homologous recombination.",
     ),
+
     Anchor(
-        "cisplatin_ic50_ratio", "not established here",
+        "parpi_selectivity_es_cells", "133-fold (BRCA2) and 57-fold (BRCA1)",
+        "Farmer et al. 2005, Nature 434(7035):917-921", "10.1038/nature03445",
+        True,
+        "Mouse ES cells. SF50 for the PARP inhibitor KU0058684 was 15 nM in "
+        "BRCA2-deficient cells and roughly 2 uM in wild-type, which is the "
+        "133-fold the paper reports. A BRCA2-deficient hamster line against its "
+        "complemented derivative gave more than 1000-fold. An order of magnitude "
+        "above Dréan's >10-fold in DLD-1: there is no single number here.",
+    ),
+    Anchor(
+        "cisplatin_selectivity_es_cells", "approximately 3-fold",
+        "Farmer et al. 2005, Nature 434(7035):917-921", "10.1038/nature03445",
+        True,
+        "The same cells as the entry above, so the comparison between the two "
+        "drugs is internal. The paper states it plainly: PARP inhibition is far "
+        "more selective than chemotherapy. This anchor is what falsifies the "
+        "model structurally -- see FALSIFICATION below.",
+    ),
+    Anchor(
+        "cisplatin_selectivity_dld1", "18- to 28-fold",
+        "Hunter et al. 2014, Mol Cancer Ther 13(11):2501-2514",
+        "10.1158/1535-7163.MCT-14-0476",
+        True,
+        "Isogenic DLD-1 BRCA2-null versus wild-type, aerobic, hypersensitivity "
+        "factor defined as (IC50 HR-proficient)/(IC50 HR-defective). The stated "
+        "18-28 range covers mechlorethamine, PR-104H, chlorambucil and cisplatin "
+        "together; the figure does not let cisplatin be read out alone. Six to "
+        "nine times Farmer's ~3-fold in ES cells, for the same drug.",
+    ),
+    Anchor(
+        "cisplatin_mtd", "not above 100 mg/m2 on a three-weekly schedule",
+        "Hunter et al. 2014, Mol Cancer Ther 13(11):2501-2514",
+        "10.1158/1535-7163.MCT-14-0476",
+        True,
+        "Stated as the clinical ceiling in that paper's discussion. It calibrates "
+        "two things notebook 15 had to invent: the acute dose ceiling, and the "
+        "period -- three weeks, which is what the time axis needed.",
+    ),
+    Anchor(
+        "reversion_at_baseline", "0 of 100 patients",
+        "Loehr et al. 2023, Eur Urol 83(3):200-209", "10.1016/j.eururo.2022.09.010",
+        False,
+        "BRCA-mutated metastatic castration-resistant prostate cancer, plasma "
+        "cell-free DNA, before rucaparib. No baseline reversion mutations were "
+        "detected in any of 100 patients; 39% had them after progression, most "
+        "with two or more, subclonal and at lower allele frequency than the "
+        "original mutation. Unusable as a starting fraction because the model has "
+        "no mutation process: it can only place a revertant clone at the start, "
+        "and these data say reversions are either below detection then or arise "
+        "during treatment. That is a missing mechanism, not a missing number.",
+    ),
+    Anchor(
+        "reversion_tracks_response", "58% in responders vs 39% in non-responders",
+        "Loehr et al. 2023, Eur Urol 83(3):200-209", "10.1016/j.eururo.2022.09.010",
+        True,
+        "Objective responders carried reversions more often than non-responders "
+        "(69% vs 29% by PSA response). A qualitative check the model passes: "
+        "selection needs the drug to work long enough to select.",
+    ),
+    Anchor(
+        "survival_by_treatment", "chemotherapy HR 0.83 (95% CI 0.65-1.53)",
+        "Evans et al. 2021, Br J Cancer 124(9):1524-1532", "10.1038/s41416-020-01164-1",
+        False,
+        "664 women with stage I-III breast cancer and a germline BRCA2 mutation. "
+        "Clinical outcome by treatment, not a cell-level quantity: nothing in "
+        "this model produces a hazard ratio, and nothing in that paper constrains "
+        "a repair capacity. Read and recorded so the file says why it was not used.",
+    ),
+    Anchor(
+        "cisplatin_ic50_ratio", "superseded: see the two entries above",
         "no accessible source found", "",
         False,
-        "The fold-difference in cisplatin sensitivity between isogenic BRCA2-null "
-        "and wild-type cells could not be pinned from sources reachable in this "
-        "session. Until it is, every platinum number in this repository rests on "
-        "invented parameters.",
+        "Kept so the record shows what was missing before the papers arrived. It "
+        "is now answered twice, incompatibly: ~3-fold and 18-28-fold.",
     ),
 )
 
@@ -139,3 +207,33 @@ def shape_report(params: dict, regrowth: float = 1.9, parp_load: float = 3.0) ->
         "revertant_growth_under_parp": float(s(0.0, True, parp=True) * regrowth),
         "sensitive_growth_under_parp": float(s(0.0, False, parp=True) * regrowth),
     }
+
+
+# ---------------------------------------------------------------------------
+# The structural result. This is not a poor fit; it is a shape the model cannot
+# make at any parameter value.
+#
+# Farmer et al. 2005 measured both drugs in the SAME cells: a PARP inhibitor was
+# 133-fold more effective against BRCA2-deficient cells than wild-type, and
+# cisplatin only about 3-fold. The ratio between those two selectivities is
+# roughly 44, and the paper draws the conclusion itself -- PARP inhibition is far
+# more selective than chemotherapy.
+#
+# This model routes platinum damage and PARP-inhibitor lesions through one
+# repair capacity, with one Vmax and one Km. Its IC50 ratio is therefore
+# *identical* for the two drugs by construction, so the quantity Farmer measures
+# as 44 is exactly 1 here, for every parameter choice. No fit can reach it.
+#
+# What would be needed is two capacities rather than one: platinum crosslinks
+# that the backup pathway still partly resolves, against PARP-inhibitor lesions
+# that reach the replication fork and only homologous recombination can handle.
+# That is a different model, not a reparameterization of this one.
+FALSIFICATION = {
+    "quantity": "ratio of PARP-inhibitor selectivity to cisplatin selectivity, same cells",
+    "measured": 133.0 / 3.0,
+    "model_value": 1.0,
+    "reason": "one repair capacity serves both drugs, so their IC50 ratios are equal",
+    "source": "Farmer et al. 2005, Nature 434(7035):917-921",
+    "doi": "10.1038/nature03445",
+    "fixable_by_fitting": False,
+}

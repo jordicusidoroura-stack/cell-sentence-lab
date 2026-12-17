@@ -305,3 +305,44 @@ This one cost a headline.
 
 Measure the floor, compute the verdict, check by a different road than you
 built it, write the prediction down first, and say what you cannot conclude.
+
+## 16. Published values disagree with each other, so "the" value is a choice you made
+
+Four papers gave the quantity notebook 16 needed. The fold-difference in
+BRCA2-null versus wild-type sensitivity is >10-fold in DLD-1
+([Dréan 2017](https://doi.org/10.1158/1535-7163.MCT-17-0098)), 133-fold in
+mouse ES cells and >1000-fold in a hamster line
+([Farmer 2005](https://doi.org/10.1038/nature03445)). For cisplatin the same
+drug is ~3-fold in ES cells (Farmer) and 18–28-fold in DLD-1
+([Hunter 2014](https://doi.org/10.1158/1535-7163.MCT-14-0476)).
+
+Two orders of magnitude, set by the cell system rather than by the biology the
+model represents. Quoting any one of them as "the measured value" would have
+been a choice presented as a fact. *(Found by reading four papers for one
+number.)*
+
+## 17. A model can be falsified by a shape, and no fit repairs it
+
+Farmer measured both drugs in the same cells: 133-fold for a PARP inhibitor
+against ~3-fold for cisplatin, a ratio of about 44 between the two
+selectivities. This model sends both kinds of damage through one repair
+capacity, so its IC50 ratio is identical for the two drugs by construction and
+that quantity is exactly 1, at every parameter value.
+
+The useful part is that this was found by looking for a *shape* the model must
+produce, not by scoring a fit. A fit would have returned a number and a
+residual; the question "can it make this shape at all?" returned no. Two drugs
+sharing one pathway is the simplification that makes notebooks 14 and 15 a
+single argument — and it is the thing the data rejects. *(Notebook 16.)*
+
+## 18. The parameter you cannot measure is usually a mechanism you left out
+
+The revertant-fraction slider was described as a parameter with no measured
+value. [Loehr 2023](https://doi.org/10.1016/j.eururo.2022.09.010) found
+reversion mutations in 0 of 100 patients before treatment and 39 of 100 after
+progression, mostly subclonal.
+
+So the slider has no measurable value because the quantity it names does not
+exist in the form the model assumes. The model can only place a revertant clone
+at the start; the data say reversions are undetectable then and arise or expand
+under treatment. Looking for the number was the wrong search. *(Notebook 16.)*
