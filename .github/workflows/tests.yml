@@ -21,24 +21,21 @@ jobs:
       - run: pytest -q
 
   notebooks:
-    # Los 7 cuadernos de CPU se ejecutan enteros. Los tests unitarios no
-    # detectan un cuaderno cuyo JSON esté mal formado o cuyas celdas fallen:
-    # esto sí.
+    # The CPU notebooks run end to end. A unit test does not catch a notebook
+    # whose JSON is malformed or whose cells fail; this does. The mechanistic
+    # notebooks moved to dna-repair-lab and are no longer listed here.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -e ".[dev]" nbclient ipykernel
+      - run: pip install -e ".[dev]"
       - run: python -m ipykernel install --user --name python3
       - name: Execute CPU notebooks
         working-directory: notebooks
         run: |
-          for nb in 01_cell_sentences 02_baselines 05_mechanism_vs_learning \
-                    10_trustworthy_region 11_real_compound_phenytoin \
-                    12_data_versus_information 13_the_toll 14_synthetic_lethality 16_calibration \
-                    15_the_budget_and_the_switch; do
+          for nb in 01_cell_sentences 02_baselines 17_invariance_battery; do
             echo "::group::$nb"
             jupyter execute --kernel_name=python3 --timeout=1200 "$nb.ipynb"
             echo "::endgroup::"
