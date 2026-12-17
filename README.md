@@ -66,7 +66,7 @@ run. Full criteria and the state of the published evidence are in
 | H9 | The model knows when it does not know | 10 | laptop | **measured here: conditional** |
 
 **Notebooks with results** (all run, all reproducible on a laptop): 01, 02,
-05, 10, 11, 12, 13, 14, 15. These carry the argument in section 0.
+05, 10, 11, 12, 13, 14, 15, 16. These carry the argument in section 0.
 
 Every notebook ends with a **"Reading this notebook's output"** section: what
 counts as working, what counts as broken, and what the result does not license
@@ -440,6 +440,48 @@ already exists; when residual disease is still HR-deficient, a PARP inhibitor
 is working on a clone it can kill, and the model never simulates that case. The
 argument is narrower and mechanical: **match the maintenance mechanism to what
 survived induction.**
+
+
+### 4.8 Calibration: two shapes survive, one was an artifact
+
+Every parameter in notebooks 13 to 15 was invented. A model with no fitted
+parameter cannot be wrong about the world, which also means it cannot be right
+about it. Notebook 16 puts published values in front of it.
+
+The anchors come from [Dréan et al. 2017](https://doi.org/10.1158/1535-7163.MCT-17-0098),
+*Modeling Therapy Resistance in BRCA1/2-Mutant Cancers*, Mol Cancer Ther
+16(9):2022-2034, read in full. Two of its four relevant numbers are unusable
+here, and why matters: **in-culture doubling cannot set tumour regrowth** (2.5
+days implies 338-fold regrowth per three-week period against the model's 1.9 —
+a real number measuring a different quantity), and the co-culture survival
+needs a period expressed in days, which the first anchor cannot supply.
+
+**First contact, and the model loses.** Against a published olaparib IC50 ratio
+of more than 10-fold between isogenic DLD1 BRCA2 wild-type and null cells, the
+notebooks' parameters give **4.09**. Lowering the backup pathway is not the
+lever — driving it to zero reaches only 4.52. Reaching the published value
+needs homologous-recombination capacity **five times** the invented value.
+
+**What survives at calibrated parameters:**
+
+- The therapeutic window's interior maximum, at the same dose, and the monotone
+  selectivity ratio. Notebook 14's metric argument is a property of the
+  mechanism.
+- Cross-resistance, which strengthens: the revertant clone's growth under the
+  PARP inhibitor rises from 1.763 to 1.882 per period. And it has independent
+  support in the same paper's xenografts, where olaparib at 50 mg/kg daily gave
+  no reduction in tumour growth against a tumour half made of revertant cells —
+  which is notebook 15's prediction.
+
+**What does not:** notebook 14's most quotable result. Its failed prediction
+P2, that the Bliss excess is larger in the cell being spared, **inverts** under
+calibration; the original prediction was right and the finding was an artifact
+of too small a repair capacity. The general statistical point stands; the
+specific result does not. Notebook 14 now carries that correction at the top.
+
+**Still uncalibrated:** every platinum dose number in the repository. The
+cisplatin fold-difference between isogenic BRCA2-null and wild-type cells was
+not found in any source reachable here.
 
 
 ## 5. Errors found, and predictions that failed

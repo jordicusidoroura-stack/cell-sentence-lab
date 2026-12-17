@@ -1,0 +1,141 @@
+"""Published anchors, and what happens to this repository's model when it meets them.
+
+Every parameter in :mod:`cellsentence.repair` was invented. This module holds
+the measured values that constrain some of them, where each came from, and the
+result of asking the model to reproduce them.
+
+The outcome is mixed, which is what an honest calibration produces. Two of the
+four shapes the mechanistic notebooks rest on survive; one inverts, and one
+turns out to have depended on an artifact. The inverted one was notebook 14's
+most quotable finding.
+
+Nothing here is clinical information. Published values are from cell-line and
+xenograft experiments and are used to constrain a teaching model, not to
+describe a patient.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+__all__ = ["Anchor", "ANCHORS", "INVENTED", "CALIBRATED", "parp_ic50",
+           "ic50_ratio", "shape_report"]
+
+
+@dataclass(frozen=True)
+class Anchor:
+    """One measured value, its source, and whether this model can use it."""
+
+    key: str
+    value: str
+    source: str
+    doi: str
+    usable: bool
+    note: str
+
+
+ANCHORS = (
+    Anchor(
+        "parp_ic50_ratio", ">10-fold",
+        "Dréan et al. 2017, Mol Cancer Ther 16(9):2022-2034", "10.1158/1535-7163.MCT-17-0098",
+        True,
+        "Isogenic DLD1 BRCA2 wild-type versus BRCA2-null, olaparib, 14-day clonogenic "
+        "assay. This is the one anchor the model can be fitted to, and only after "
+        "giving the PARP inhibitor a concentration axis: as written it applies a "
+        "fixed lesion load and so has no IC50 at all.",
+    ),
+    Anchor(
+        "doubling_time", "2.5 days",
+        "Dréan et al. 2017, Mol Cancer Ther 16(9):2022-2034", "10.1158/1535-7163.MCT-17-0098",
+        False,
+        "CAPAN1 and its revertant daughter clone, in culture. Unusable for the "
+        "regrowth parameter: a culture grows unconstrained and a tumour does not. "
+        "Applied to a three-week period it would imply 338-fold regrowth per period "
+        "against the model's 1.9. The number measures a different quantity.",
+    ),
+    Anchor(
+        "coculture_survival", "37% at 14 days under constant olaparib",
+        "Dréan et al. 2017, Mol Cancer Ther 16(9):2022-2034", "10.1158/1535-7163.MCT-17-0098",
+        False,
+        "CAPAN1 co-culture at a 1:20 revertant:parental ratio. Not usable without "
+        "committing to what one model period means in days, which the regrowth "
+        "anchor above cannot supply.",
+    ),
+    Anchor(
+        "parpi_fails_against_revertant", "no reduction in tumour growth versus vehicle",
+        "Dréan et al. 2017, Mol Cancer Ther 16(9):2022-2034", "10.1158/1535-7163.MCT-17-0098",
+        True,
+        "Xenografts of CAPAN1 and its revertant clone at a 1:1 ratio, olaparib "
+        "50 mg/kg daily for 28 days. This is an independent qualitative check and "
+        "notebook 15 passes it: the model predicts maintenance cannot control a "
+        "clone that regained homologous recombination.",
+    ),
+    Anchor(
+        "cisplatin_ic50_ratio", "not established here",
+        "no accessible source found", "",
+        False,
+        "The fold-difference in cisplatin sensitivity between isogenic BRCA2-null "
+        "and wild-type cells could not be pinned from sources reachable in this "
+        "session. Until it is, every platinum number in this repository rests on "
+        "invented parameters.",
+    ),
+)
+
+# What the notebooks used. None of it measured.
+INVENTED = dict(v_hr=8.0, v_alt=2.0, km=4.0, lethal_scale=2.0)
+
+# The smallest change that reaches the one usable quantitative anchor. Reaching
+# a >10-fold IC50 ratio needs homologous-recombination capacity five times the
+# invented value; lowering the backup pathway barely moves it (4.09 to 4.52 as
+# v_alt goes from 2.0 to 0).
+CALIBRATED = dict(v_hr=40.0, v_alt=0.5, km=4.0, lethal_scale=1.0)
+
+
+def _survival(lesions: float, hr: bool, *, v_hr: float, v_alt: float, km: float,
+              lethal_scale: float, misrepair: float = 0.25) -> float:
+    v_total = (v_hr if hr else 0.0) + v_alt
+    if v_total == 0:
+        return float(np.exp(-lesions / lethal_scale))
+    flux = min(v_total * lesions / (km + lesions), lesions) if lesions > 0 else 0.0
+    via_backup = flux * (v_alt / v_total)
+    return float(np.exp(-((lesions - flux) + misrepair * via_backup) / lethal_scale))
+
+
+def parp_ic50(hr: bool, params: dict) -> float:
+    """Lesion load halving survival. The model needs this to have an IC50 at all."""
+    from scipy.optimize import brentq
+    return float(brentq(lambda L: _survival(L, hr, **params) - 0.5, 1e-9, 1e7))
+
+
+def ic50_ratio(params: dict) -> float:
+    """HR-proficient over HR-deficient. Dréan 2017 requires more than 10."""
+    return parp_ic50(True, params) / parp_ic50(False, params)
+
+
+def shape_report(params: dict, regrowth: float = 1.9, parp_load: float = 3.0) -> dict:
+    """Do the shapes the mechanistic notebooks rest on hold at these parameters?"""
+    s = lambda d, hr, parp=False: _survival(d + (parp_load if parp else 0.0), hr, **params)
+
+    doses = np.linspace(0, 80, 1601)
+    diff = np.array([s(d, True) - s(d, False) for d in doses])
+    ratio = np.array([s(d, True) / max(s(d, False), 1e-300) for d in doses])
+    i = int(np.argmax(diff))
+    best = float(doses[i])
+
+    def bliss(hr: bool) -> float:
+        return float((np.log(s(best, hr)) + np.log(s(0.0, hr, parp=True)))
+                     - np.log(s(best, hr, parp=True)))
+
+    return {
+        "ic50_ratio": ic50_ratio(params),
+        "window_interior_max": bool(0 < i < len(doses) - 1) and bool(diff[-1] < 0.5 * diff[i]),
+        "window_best_dose": best,
+        "ratio_monotone": bool(np.all(np.diff(ratio) >= -1e-9)),
+        "bliss_deficient": bliss(False),
+        "bliss_proficient": bliss(True),
+        "bliss_larger_in_spared_cell": bliss(True) > bliss(False),
+        "revertant_growth_under_parp": float(s(0.0, True, parp=True) * regrowth),
+        "sensitive_growth_under_parp": float(s(0.0, False, parp=True) * regrowth),
+    }

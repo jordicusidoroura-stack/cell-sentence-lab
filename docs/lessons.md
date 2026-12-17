@@ -276,6 +276,29 @@ first thing a specialist would check.
 **Every free parameter implies something testable.** Illustrative is a reason
 to work out what it implies, not permission to skip it.
 
+## 15. A model with no fitted parameter cannot be wrong, which is the problem
+
+Three notebooks of mechanistic work carried the label "illustrative parameters"
+for days without anyone asking what the label costs. It costs everything: a
+model that cannot fail against the world cannot be confirmed by it either, and
+every conclusion it produces is a property of the author's arithmetic until
+proven otherwise.
+
+Calibration against two usable numbers from one paper settled it. The
+therapeutic-window argument and the cross-resistance result turned out to be
+properties of the mechanism — they hold at both parameter sets, and the second
+has independent support in the same paper's xenografts. But the most quotable
+finding, a counterintuitive failed prediction that had its own lesson written
+around it, **inverted**. It was an artifact of a repair capacity set five times
+too small.
+
+The ratio is worth stating plainly: of five claims checked, three survived, one
+inverted and one had rested on an artifact already identified. That is roughly
+what should be expected, and it is the reason to calibrate rather than to label.
+
+**The test of a calibration is whether it was allowed to cost you something.**
+This one cost a headline.
+
 ---
 
 ## The one-line version
