@@ -35,6 +35,13 @@ def js_model(page: str) -> str:
     return page[start:end]
 
 
+def js_model_with_cycles(page: str) -> str:
+    """The model block plus the cycles-panel block, which sits after it."""
+    start = page.index("const FEASIBLE = [")
+    end = page.index("// ---8<--- FI TANDES")
+    return page[start:end]
+
+
 def run_js(model: str, cases: list[tuple[float, float, str]]) -> list[dict]:
     script = model + """
 const out = [];
@@ -75,6 +82,80 @@ def python_band(frac: float, dose: float, maint: str, sets) -> dict:
             T = i
             break
     return {"lo": lo, "hi": hi, "med": med, "T": T}
+
+
+def check_cycles(sets) -> int:
+    """The cycles panel: every cycle count, every metric, both edges and median.
+
+    This panel answers "how many rounds of platinum", which is the question a
+    reader is most likely to act on, so it is the one worth checking hardest.
+    """
+    model = js_model_with_cycles(PAGE.read_text())
+    cases = [(d, f, m, k)
+             for d in (3.0, 6.0, 8.0, 12.0)
+             for f in (1e-4, 1e-2)
+             for m in ("none", "parp", "hr_independent")
+             for k in ("b24", "b36", "nadir", "visible")]
+    script = ("const CASOS = " + json.dumps(cases) + ";\n" + model + """
+const out = [];
+for (const [dosi, frac, mant, clau] of CASOS){
+  const files = perTandes(frac, dosi, mant, clau);
+  out.push(files.map(f => [f.n, f.lo, f.hi, f.med]));
+}
+console.log(JSON.stringify(out));
+""")
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "cyc.js"
+        f.write_text(script)
+        r = subprocess.run(["node", str(f)], capture_output=True, text=True, timeout=3600)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr[-3000:])
+    js = json.loads(r.stdout)
+
+    from cellsentence.regimen import PLATINUM_TOXICITY_PER_UNIT_DOSE as TPD
+
+    def metric(burden: np.ndarray, key: str) -> float:
+        if key == "b24":
+            return float(burden[24])
+        if key == "b36":
+            return float(burden[36])
+        if key == "nadir":
+            return float(burden.min())
+        i = int(np.argmin(burden))
+        after = np.flatnonzero(burden[i:] >= 0.01)
+        return float(i + after[0]) if after.size else float(len(burden))
+
+    worst, bad, points = 0.0, [], 0
+    for (dose, frac, maint, key), got in zip(cases, js):
+        d = min(dose, 12.0)
+        tox = d * TPD
+        max_c = int(1.0 / tox + 1e-9)
+        assert len(got) == max_c + 1, (dose, len(got), max_c + 1)
+        reg = Regimen(dose_per_cycle=dose, maintenance=maint)
+        for n, lo_js, hi_js, med_js in got:
+            vals = []
+            for vhr, valt, km, lethal in sets:
+                rp = RepairParams(v_hr=vhr, v_alt=valt, km=km, lethal_scale=lethal)
+                b = trajectory(frac, reg, params=rp,
+                               platinum_allowance=n * tox + 1e-9)["burden"]
+                vals.append(metric(np.clip(b, ONE_CELL, None), key))
+            a = np.sort(np.asarray(vals, float))
+            want = (a[0], a[-1], float(np.median(a)))
+            for g, w in zip((lo_js, hi_js, med_js), want):
+                points += 1
+                rel = abs(g - w) / max(abs(w), 1e-300)
+                worst = max(worst, rel)
+                if rel > 1e-9:
+                    bad.append((dose, frac, maint, key, n, g, w, rel))
+    print(f"\ncycles panel -- values compared: {points}")
+    print(f"cycles panel -- largest relative error: {worst:.3e}")
+    if bad:
+        print(f"FAIL: {len(bad)} values disagree")
+        for row in bad[:10]:
+            print("   ", row)
+        return 1
+    print("OK: the cycles panel matches the Python model")
+    return 0
 
 
 def check_detection(sets) -> int:
@@ -175,7 +256,7 @@ def main() -> int:
         print("FAIL: the computed threshold differs between page and model")
         return 1
     print("OK: the page's band and threshold match the Python model")
-    return check_detection(sets)
+    return check_detection(sets) or check_cycles(sets)
 
 
 if __name__ == "__main__":

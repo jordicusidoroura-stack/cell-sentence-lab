@@ -393,3 +393,70 @@ computed rather than shaded by eye:
 Two different limits, both earlier than the horizon the pages already drew as
 unknown ground. The limit that was drawn was not the one that bites. *(The
 pages, after the sweep in lesson 19.)*
+
+## 21. An honest chart can still produce a false decision
+
+The regimen page showed the band, the reliability threshold, and the rejected
+parameter curve. Everything it displayed was true. A reader with full context,
+actively hunting for hype, looked at it and concluded that stopping platinum
+after the third round would pay — because the curve dips at period 4 and rises
+to period 8.
+
+Every element of that reading was correct. The dip is real, the rise is real,
+and the rise is the revertant clone taking over: the platinum has not stopped
+working, it has run out of sensitive cells to kill (revertant share 1.2% at
+period 2, 59.6% at period 4, 99.95% at period 7).
+
+The conclusion was still wrong, and the model says so loudly when asked
+properly. Stopping at three and giving nothing afterwards is worse in **100%**
+of compatible parameter sets, at every period. The apparent benefit is not
+stopping; it is *switching* to the second agent five periods sooner — which is
+a different statement, and one that rests entirely on that agent's assumed
+potency: it wins in 74% of sets at a per-period survival of 0.30, 61% at 0.42,
+49% at 0.50, 41% at 0.70. Nobody measured that number.
+
+A band communicates uncertainty. A shape communicates a decision, and it does
+so faster. So a page that invites a question must answer that question, in
+words, rather than leaving it to be read off the curve. *(Found by a reader of
+the page, not by its author.)*
+
+## 22. "Optimal" is not a property of the model until you say optimal for what
+
+Asked which number of platinum rounds is best, over the same feasible region,
+four reasonable metrics give four different answers:
+
+| metric | best |
+|---|---|
+| burden at period 24 | 6 rounds |
+| burden at period 36 | 8 rounds |
+| the lowest point reached | 2 rounds |
+| time until visible again | 4 rounds |
+
+This is lesson 1 again, but it matters more here, because this is the question
+a reader actually wants answered and fewer rounds is better for the person
+receiving them.
+
+So the panel's output is not a winner. It is the **set of choices the data
+cannot separate** — by burden at 24 that is {6, 7, 8}, by the lowest point
+reached it is all of {1…8}, meaning that metric distinguishes nothing at all —
+together with what each costs in toxicity. A reader can then apply their own
+preference to a set that is honestly bounded, instead of reading a
+recommendation off a line. *(Notebook 15's question, asked across the region.)*
+
+## 23. When a model is unidentifiable, better measurements of the same quantity buy nothing
+
+The obvious response to lesson 19 is to measure the anchor more precisely. It
+does not work, and that is worth knowing before spending anything on it.
+
+Narrowing the IC50 anchor from 18–28-fold to 22.9–23.1-fold barely moves the
+result: 6 rounds beats 3 in 84.1% of compatible sets at the wide anchor and
+80.2% at the narrow one, and three metrics still give three answers at every
+width. With a *perfect* anchor — the ratio exactly 23.0 ± 0.05 — `v_hr` still
+ranges from 1.87 to 80, `v_alt` across its whole range, `km` from 0.5 to 24.
+
+One number cannot pin four parameters however precisely it is measured. The
+constraint has the wrong shape, not insufficient resolution. What would help is
+a *different* measurement — a time course, or the shape of a dose-response
+curve — that constrains a direction this one leaves free. "Calibrate harder" is
+not a plan; "measure the thing that separates these parameters" is. *(The
+question behind the whole calibration exercise, finally asked the right way.)*

@@ -35,19 +35,34 @@ function* product(i, acc){
 let n = 0, coords = 0, bad = [];
 for (const combo of product(0, {})){
   Object.assign(vals, combo);
-  dibuixa(); n++;
+  dibuixa();
+  // El panell de tandes es dibuixa amb retard a la pagina; aqui es crida
+  // directament, perque una escombrada que no el dibuixa no el comprova.
+  if (typeof dibuixaTandes === 'function') dibuixaTandes();
+  n++;
   for (const {id, w, h} of svgIds){
     const svg = nodes[id] && nodes[id].innerHTML;
     if (!svg || svg.length < 200){ bad.push([JSON.stringify(combo), id, 'empty']); continue; }
     if (/NaN|Infinity|undefined/.test(svg)) bad.push([JSON.stringify(combo), id, 'NaN/undefined']);
+    const check = (a, b, what) => {
+      coords++;
+      if (!isFinite(a) || !isFinite(b)) bad.push([JSON.stringify(combo), id, 'not finite ' + what]);
+      else if (a < -5 || a > w+5 || b < -5 || b > h+5)
+        bad.push([JSON.stringify(combo), id, 'outside ' + what]);
+    };
     for (const m of svg.matchAll(/points="([^"]+)"/g))
       for (const pt of m[1].trim().split(/\s+/)){
         const [a, b] = pt.split(',').map(Number);
-        coords++;
-        if (!isFinite(a) || !isFinite(b)) bad.push([JSON.stringify(combo), id, 'not finite ' + pt]);
-        else if (a < -5 || a > w+5 || b < -5 || b > h+5)
-          bad.push([JSON.stringify(combo), id, 'outside ' + pt]);
+        check(a, b, pt);
       }
+    // Lines and circles too: a panel drawn with those alone would otherwise go
+    // unchecked, which is how a sweep comes back clean without looking.
+    for (const m of svg.matchAll(/<line [^>]*x1="([-\d.]+)"[^>]*y1="([-\d.]+)"[^>]*x2="([-\d.]+)"[^>]*y2="([-\d.]+)"/g)){
+      check(+m[1], +m[2], `line start ${m[1]},${m[2]}`);
+      check(+m[3], +m[4], `line end ${m[3]},${m[4]}`);
+    }
+    for (const m of svg.matchAll(/<circle [^>]*cx="([-\d.]+)"[^>]*cy="([-\d.]+)"/g))
+      check(+m[1], +m[2], `circle ${m[1]},${m[2]}`);
   }
 }
 console.log(`${file}`);

@@ -76,3 +76,22 @@ def test_the_band_is_floored_at_one_cell(page):
     assert re.search(r"Math\.max\(c\[i\], UNA_CELLULA\)", text), (
         "the envelope must clamp at one cell"
     )
+
+
+def test_the_cycles_panel_offers_more_than_one_metric():
+    """The panel's point is that the metric decides the winner.
+
+    If a future edit hard-codes one metric, the panel starts answering "how
+    many rounds" with a number, which is the thing lesson 22 says it cannot do.
+    """
+    text = (WEB / "regim-complet.ca.html").read_text()
+    assert "METRIQUES" in text
+    for key in ("b24", "b36", "nadir", "visible"):
+        assert f"{key}:" in text or f'"{key}"' in text, key
+    assert "indistingibles" in text, "the indistinguishable set must be computed"
+
+
+def test_the_cycles_panel_shows_the_toxicity_of_each_choice():
+    """Fewer rounds is better for the person receiving them, so the cost is shown."""
+    text = (WEB / "regim-complet.ca.html").read_text()
+    assert "quota de toxicitat" in text

@@ -98,6 +98,25 @@
   </div>
 
   <div class="caixa">
+    <label style="display:block;font-size:13px;color:var(--suau);margin-bottom:6px">
+      Quantes tandes de platí? Depèn de què optimitzis:</label>
+    <select id="metrica" style="max-width:420px">
+      <option value="b24" selected>càrrega al període 24</option>
+      <option value="b36">càrrega al període 36</option>
+      <option value="nadir">el mínim que s'arriba a tocar</option>
+      <option value="visible">temps fins a tornar a ser visible</option>
+    </select>
+    <svg id="gTandes" viewBox="0 0 900 250"></svg>
+    <div class="llegenda">
+      <span><i class="mostra" style="background:#3B6EA8;opacity:.45;width:5px"></i>el que les dades permeten, per a cada nombre de tandes</span>
+      <span><i class="mostra" style="width:10px;height:10px;border-radius:50%;background:#1a1a1a"></i>mediana</span>
+      <span><i class="mostra" style="width:10px;height:10px;border-radius:50%;background:#2E7D5B"></i>el millor per aquesta mètrica</span>
+      <span><i class="mostra" style="width:10px;height:10px;border-radius:50%;border:2px solid #C2492C;background:#fbfaf8"></i>indistingible del millor</span>
+    </div>
+    <p class="nota" id="veredicteTandes"></p>
+  </div>
+
+  <div class="caixa">
     <svg id="gTox" viewBox="0 0 900 200"></svg>
     <div class="llegenda">
       <span><i class="mostra" style="background:#3B6EA8"></i>toxicitat acumulada del platí</span>
@@ -277,6 +296,63 @@ const DEFS = `<defs><pattern id="ratlles" width="7" height="7" patternTransform=
   <pattern id="dubte" width="7" height="7" patternUnits="userSpaceOnUse">
   <circle cx="3.5" cy="3.5" r="1.15" fill="#C2492C" opacity="0.30"/></pattern></defs>`;
 
+// ---8<--- TANDES
+// Quin nombre de tandes és millor. La resposta depèn de la mètrica, i aquest
+// repositori ja sap per què (lliçó 1): per això la mètrica és un comandament i
+// no una tria amagada dins el codi.
+const DETECTABLE = 0.01;
+const METRIQUES = {
+  b24:     {etiqueta:"càrrega al període 24",            log:true,  menysEsMillor:true},
+  b36:     {etiqueta:"càrrega al període 36",            log:true,  menysEsMillor:true},
+  nadir:   {etiqueta:"el mínim que s'arriba a tocar",    log:true,  menysEsMillor:true},
+  visible: {etiqueta:"períodes fins a tornar a ser visible", log:false, menysEsMillor:false},
+};
+function valorMetrica(carrega, clau){
+  if (clau === 'b24') return carrega[24];
+  if (clau === 'b36') return carrega[36];
+  if (clau === 'nadir') return Math.min(...carrega);
+  let i = carrega.indexOf(Math.min(...carrega));
+  for (let k = i; k < carrega.length; k++) if (carrega[k] >= DETECTABLE) return k;
+  return carrega.length;
+}
+
+// Cada nombre de tandes, a cada joc de paràmetres compatible. Limitar la quota
+// de platí és exactament aturar després de n tandes: el model no té cap altra
+// manera d'acabar la inducció, i així la comparació és la mateixa que la corba.
+function perTandes(frac, dosi, mant, clau){
+  const d = Math.min(dosi, 12.0), toxCicle = d*TOX_PER_DOSI;
+  const maxC = Math.floor(1.0/toxCicle + 1e-9);
+  const files = [];
+  for (let n = 0; n <= maxC; n++){
+    const vs = new Float64Array(FEASIBLE.length);
+    for (let k = 0; k < FEASIBLE.length; k++){
+      const c = trajectoria(frac, dosi, mant, ambFeasible(FEASIBLE[k]),
+                            {quotaPlati: n*toxCicle + 1e-9}).carrega;
+      vs[k] = valorMetrica(c.map(v => Math.max(v, UNA_CELLULA)), clau);
+    }
+    const s = vs.slice().sort(); const m = s.length >> 1;
+    files.push({n, tox: n*toxCicle, lo: s[0], hi: s[s.length-1],
+                med: s.length % 2 ? s[m] : (s[m-1]+s[m])/2, totes: vs});
+  }
+  return files;
+}
+
+// Indistingible: cap de les dues opcions no guanya l'altra a prou jocs. Un
+// guanyador que només ho és per la mediana no és un guanyador.
+function indistingibles(files, millor){
+  const ref = files[millor].totes, menys = METRIQUES_MENYS;
+  return files.map(f => {
+    if (f.n === millor) return false;
+    let g = 0;
+    for (let k = 0; k < ref.length; k++)
+      if (menys ? f.totes[k] < ref[k] : f.totes[k] > ref[k]) g++;
+    const pct = 100*g/ref.length;
+    return pct > 5 && pct < 95;
+  });
+}
+let METRIQUES_MENYS = true;
+// ---8<--- FI TANDES
+
 function dibuixa(){
   const dosi = parseFloat(document.getElementById('dosi').value);
   const frac = Math.pow(10, parseFloat(document.getElementById('frac').value));
@@ -413,9 +489,99 @@ function dibuixa(){
 let pendent = null;
 function demana(){ if (pendent === null) pendent = requestAnimationFrame(() => {
   pendent = null; dibuixa(); }); }
+// --- dibuix del panell de tandes ---
+const W3=900, H3=250, M3={e:72,d:150,s:18,b:46};
+function dibuixaTandes(){
+  const dosi = parseFloat(document.getElementById('dosi').value);
+  const frac = Math.pow(10, parseFloat(document.getElementById('frac').value));
+  const mant = document.getElementById('mant').value;
+  const clau = document.getElementById('metrica').value;
+  const spec = METRIQUES[clau];
+  METRIQUES_MENYS = spec.menysEsMillor;
+
+  const files = perTandes(frac, dosi, mant, clau);
+  const cmp = (a,b) => spec.menysEsMillor ? a-b : b-a;
+  const millor = files.reduce((best,f) => cmp(f.med, files[best].med) < 0 ? f.n : best, 0);
+  const inds = indistingibles(files, millor);
+
+  const vals = files.flatMap(f => [f.lo, f.hi]).filter(v => isFinite(v) && v > 0);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (spec.log){ lo = Math.max(lo, UNA_CELLULA); } else { lo = 0; hi = Math.max(hi, 1); }
+  const span = spec.log ? (Math.log10(hi)-Math.log10(lo)) || 1 : (hi-lo) || 1;
+  const yv = v => {
+    const c = spec.log ? Math.log10(Math.min(Math.max(v,lo),hi)) - Math.log10(lo)
+                       : Math.min(Math.max(v,lo),hi) - lo;
+    return H3-M3.b - (c/span)*(H3-M3.s-M3.b);
+  };
+  const xv = n => M3.e + (files.length === 1 ? 0.5 : n/(files.length-1)) * (W3-M3.e-M3.d);
+
+  let s = `<text transform="translate(16,${(M3.s+H3-M3.b)/2}) rotate(-90)" text-anchor="middle"
+            font-size="10.5" fill="#6b6b6b">${spec.menysEsMillor ? '↓' : '↑'} millor</text>`;
+  for (let g = 0; g <= 4; g++){
+    const yy = M3.s + g*(H3-M3.s-M3.b)/4;
+    s += `<line x1="${M3.e}" y1="${yy}" x2="${W3-M3.d}" y2="${yy}" stroke="#e6e0d7"/>`;
+  }
+  if (spec.log){
+    for (let e = Math.ceil(Math.log10(lo)); e <= Math.floor(Math.log10(hi)); e++){
+      if ((e - Math.ceil(Math.log10(lo))) % 2) continue;
+      s += `<text x="${M3.e-8}" y="${yv(Math.pow(10,e))+4}" text-anchor="end"
+             font-size="10" fill="#9a948b">10${sup(e)}</text>`;
+    }
+  } else {
+    for (const v of [lo, (lo+hi)/2, hi])
+      s += `<text x="${M3.e-8}" y="${yv(v)+4}" text-anchor="end" font-size="10"
+             fill="#9a948b">${v.toFixed(0)}</text>`;
+  }
+  files.forEach(f => {
+    const X = xv(f.n), esMillor = f.n === millor, dubtos = inds[f.n];
+    s += `<line x1="${X}" y1="${yv(f.lo)}" x2="${X}" y2="${yv(f.hi)}"
+           stroke="#3B6EA8" stroke-width="5" opacity="0.40" stroke-linecap="round"/>`;
+    const fill = esMillor ? '#2E7D5B' : (dubtos ? '#fbfaf8' : '#1a1a1a');
+    const stroke = dubtos && !esMillor ? '#C2492C' : fill;
+    s += `<circle cx="${X}" cy="${yv(f.med)}" r="${esMillor?5.5:4.5}"
+           fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+    s += `<text x="${X}" y="${H3-M3.b+16}" text-anchor="middle" font-size="10.5"
+           fill="${esMillor ? '#2E7D5B' : '#6b6b6b'}">${f.n}</text>`;
+    s += `<text x="${X}" y="${H3-M3.b+30}" text-anchor="middle" font-size="9"
+           fill="#b0a99e">${(100*f.tox).toFixed(0)}%</text>`;
+  });
+  s += `<line x1="${M3.e}" y1="${H3-M3.b}" x2="${W3-M3.d}" y2="${H3-M3.b}" stroke="#cfc8bd"/>`;
+  s += `<text x="${(M3.e+W3-M3.d)/2}" y="${H3-6}" text-anchor="middle" font-size="11"
+         fill="#6b6b6b">tandes de platí · a sota, quant de la quota de toxicitat gasten</text>`;
+  document.getElementById('gTandes').innerHTML = s;
+
+  const dubtosos = files.filter(f => inds[f.n]).map(f => f.n);
+  const conjunt = [millor].concat(dubtosos).sort((a,b)=>a-b);
+  const barat = Math.min(...conjunt);
+  let v = `Amb <b>${spec.etiqueta}</b>, el millor és <b>${millor} ${millor===1?'tanda':'tandes'}</b>. `;
+  if (dubtosos.length){
+    v += `Però les dades <b>no el distingeixen</b> de ${dubtosos.join(', ')}:
+      qualsevol de {${conjunt.join(', ')}} és compatible amb el que està mesurat.
+      La més barata d'aquestes és <b>${barat}</b>, que gasta el
+      <b>${(100*files[barat].tox).toFixed(0)}%</b> de la quota de toxicitat en lloc del
+      ${(100*files[millor].tox).toFixed(0)}%.`;
+  } else {
+    v += `Cap altre nombre de tandes no és indistingible d'aquest amb aquesta mètrica.`;
+  }
+  v += ` <b>Canvia la mètrica</b> i mira què passa amb el guanyador: aquesta és la lliçó,
+    no el número. I cap d'aquests números no és informació clínica.`;
+  document.getElementById('veredicteTandes').innerHTML = v;
+}
+
+// El panell de tandes són milers de trajectòries. Es calcula quan el
+// comandament s'atura, no a cada moviment.
+let aturat = null;
+function demanaTandes(){
+  clearTimeout(aturat);
+  document.getElementById('veredicteTandes').innerHTML = 'calculant…';
+  aturat = setTimeout(dibuixaTandes, 180);
+}
+
 for (const id of ['dosi','frac','mant'])
-  document.getElementById(id).addEventListener('input', demana);
+  document.getElementById(id).addEventListener('input', () => { demana(); demanaTandes(); });
+document.getElementById('metrica').addEventListener('change', dibuixaTandes);
 dibuixa();
+dibuixaTandes();
 </script>
 </body>
 </html>
