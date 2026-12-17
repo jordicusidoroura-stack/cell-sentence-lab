@@ -474,3 +474,27 @@ a *different* measurement — a time course, or the shape of a dose-response
 curve — that constrains a direction this one leaves free. "Calibrate harder" is
 not a plan; "measure the thing that separates these parameters" is. *(The
 question behind the whole calibration exercise, finally asked the right way.)*
+
+## 24. A name is a claim, and `CALIBRATED` was claiming too much
+
+The module exported one parameter set called `CALIBRATED`. It was fitted to
+Dréan's >10-fold anchor and gives a ratio of **49.4** — which is outside
+Hunter's 18–28-fold, so the second anchor *rejects* it. The feasible region the
+web pages draw, which requires 18–28, excludes it too.
+
+So the repository held two incompatible notions of "calibrated" and the name
+said which was meant nowhere. Anyone reading `CALIBRATED` would take it as
+"fitted to the measurements", when it meant "fitted to one of them, and refuted
+by the other". The honest fit is a factor of two away: `CALIBRATED_BOTH`, at
+24.0.
+
+The fix is only renaming, and that is the point. `CALIBRATED_PARPI_ONLY` and
+`CALIBRATED_BOTH` carry the anchor in the name, and a test now asserts that a
+bare `CALIBRATED` never comes back. Nothing computed differently afterwards;
+what changed is that the reader can no longer be misled by an identifier.
+
+Every lesson here so far has been about a number or a figure that claimed more
+than it had. This one is about a *variable name* doing it, which is harder to
+notice because names are not where anyone looks for overclaiming. *(Found by a
+reader running notebook 16 in Colab and asking why a number labelled
+"calibrated" sat outside the published range.)*
