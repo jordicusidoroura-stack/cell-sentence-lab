@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El llindar de detecció</title>
+<style>
+  :root{
+    --tinta:#1a1a1a; --suau:#6b6b6b; --fons:#fbfaf8; --linia:#e2ddd5;
+    --c1:#1F3F63; --c2:#3B6EA8; --c3:#8AA8C8; --c4:#C2492C;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fons);color:var(--tinta);
+       font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       padding:28px 20px 60px}
+  .cos{max-width:1060px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-.2px}
+  .subtitol{color:var(--suau);margin:0 0 22px;font-size:15px}
+  .intro{background:#fff;border:1px solid var(--linia);border-radius:10px;padding:16px 18px;margin-bottom:22px}
+  .intro p{margin:0 0 10px}.intro p:last-child{margin:0}
+  .controls{display:flex;gap:28px;flex-wrap:wrap;background:#fff;border:1px solid var(--linia);
+            border-radius:10px;padding:16px 18px;margin-bottom:18px}
+  .ctrl{flex:1;min-width:260px}
+  .ctrl label{display:block;font-size:13px;color:var(--suau);margin-bottom:6px}
+  .ctrl b{color:var(--tinta);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--c2)}
+  .panells{display:flex;gap:18px;flex-wrap:wrap}
+  .panell{flex:1;min-width:380px;background:#fff;border:1px solid var(--linia);border-radius:10px;padding:14px}
+  .panell h2{font-size:15px;margin:0 0 2px;font-weight:600}
+  .panell .peu{font-size:13px;color:var(--suau);margin:0 0 8px}
+  svg{width:100%;height:auto;display:block}
+  table{border-collapse:collapse;width:100%;margin-top:18px;background:#fff;
+        border:1px solid var(--linia);border-radius:10px;overflow:hidden;font-size:14px}
+  th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--linia);font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left}
+  th{background:#f4f1ec;font-weight:600;font-size:13px;color:var(--suau)}
+  tr:last-child td{border-bottom:none}
+  .pastilla{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600}
+  .si{background:#e8edf3;color:var(--c1)} .no{background:#f7e9e5;color:var(--c4)}
+  .llegenda{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--suau);margin:10px 0 0}
+  .llegenda span{display:flex;align-items:center;gap:6px}
+  .mostra{width:16px;height:3px;border-radius:2px;display:inline-block}
+  .nota{margin-top:26px;font-size:14px;color:var(--suau);border-top:1px solid var(--linia);padding-top:16px}
+  .nota b{color:var(--tinta)}
+  code{background:#f0ece6;padding:1px 5px;border-radius:4px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="cos">
+  <h1>El llindar de detecció</h1>
+  <p class="subtitol">Per què una resposta completa diu menys del que sembla</p>
+
+  <div class="intro">
+    <p>Un tumor amb una reparació del DNA trencada respon molt bé a la quimioteràpia. Però dins
+    seu hi pot haver un <b>subclon resistent</b> que ha recuperat la reparació. És una fracció
+    petita, i cada cicle de tractament la selecciona.</p>
+    <p>El panell de l'esquerra és <b>la veritat</b>: quantes cèl·lules queden de debò.
+    El de la dreta és <b>el que veu l'escàner</b>, que no pot distingir res per sota del seu
+    llindar. Mou el llindar i mira què passa amb els quatre tumors.</p>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl">
+      <label>Llindar de detecció: <b id="vLlindar"></b> de la càrrega inicial</label>
+      <input type="range" id="llindar" min="-4" max="-0.7" step="0.01" value="-2">
+    </div>
+    <div class="ctrl">
+      <label>Dosi per cicle: <b id="vDosi"></b> unitats</label>
+      <input type="range" id="dosi" min="4" max="14" step="0.1" value="8">
+    </div>
+  </div>
+
+  <div class="panells">
+    <div class="panell">
+      <h2>La veritat</h2>
+      <p class="peu">Càrrega tumoral real, escala logarítmica</p>
+      <svg id="gVeritat" viewBox="0 0 460 300"></svg>
+    </div>
+    <div class="panell">
+      <h2>El que veu l'escàner</h2>
+      <p class="peu">Res per sota del llindar es pot distingir</p>
+      <svg id="gVist" viewBox="0 0 460 300"></svg>
+    </div>
+  </div>
+
+  <div class="llegenda" id="llegenda"></div>
+
+  <table id="taula">
+    <thead><tr>
+      <th>Fracció resistent inicial</th>
+      <th>Nadir real</th>
+      <th>Nadir que es veu</th>
+      <th>Resposta completa?</th>
+      <th>Torna a ser visible</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <p class="nota" id="conclusio"></p>
+
+  <p class="nota">
+    <b>Què és això.</b> Un model mecanicista de reparació del DNA amb paràmetres
+    <b>il·lustratius</b>: no estan ajustats a cap mesura i cap número d'aquí és una quantitat
+    sobre el món. El que s'aprèn són les <b>formes</b>. No prediu res sobre cap persona, cap
+    tumor ni cap tractament, i no és informació clínica.
+    Els intervals són passos del model, no setmanes ni mesos.
+    El codi és el mateix model de <code>cellsentence.repair</code> del repositori
+    <b>cell-sentence-lab</b>, quadern 14, i els seus valors estan verificats contra ell.
+  </p>
+</div>
+
+<script>
+// ---8<--- MODEL (verificat contra cellsentence.repair)
+const P = {kL:1.0, vHr:8.0, vAlt:2.0, km:4.0, phi:0.25, lethal:2.0};
+
+function supervivencia(dosi, hrFunciona){
+  const L = P.kL * dosi;
+  const vTot = (hrFunciona ? P.vHr : 0) + P.vAlt;
+  if (vTot === 0) return Math.exp(-L / P.lethal);
+  let flux = L > 0 ? (vTot * L) / (P.km + L) : 0;
+  flux = Math.min(flux, L);
+  const perRespatller = flux * (P.vAlt / vTot);
+  const letals = (L - flux) + P.phi * perRespatller;
+  return Math.exp(-letals / P.lethal);
+}
+
+function simula(fraccio, dosi, nCicles=6, rebrot=1.9, nIntervals=24){
+  let sensible = 1 - fraccio, resistent = fraccio;
+  const sS = supervivencia(dosi, false), sR = supervivencia(dosi, true);
+  const carrega = [1.0];
+  for (let i = 0; i < nIntervals; i++){
+    if (i < nCicles){ sensible *= sS; resistent *= sR; }
+    let total = sensible + resistent;
+    if (total > 0){
+      const creix = (total * rebrot > 1.0) ? Math.min(rebrot, 1.0 / total) : rebrot;
+      sensible *= creix; resistent *= creix;
+    }
+    carrega.push(sensible + resistent);
+  }
+  return carrega;
+}
+// ---8<--- FI MODEL
+
+const FRACCIONS = [1e-4, 1e-3, 1e-2, 1e-1];
+const COLORS = ['var(--c1)','var(--c2)','var(--c3)','var(--c4)'];
+const COLORS_HEX = ['#1F3F63','#3B6EA8','#8AA8C8','#C2492C'];
+const MIN_Y = 1e-6, MAX_Y = 2, N = 24;
+const M = {e:52, d:14, s:12, b:38}, W = 460, H = 300;
+
+const x = i => M.e + (i / N) * (W - M.e - M.d);
+const y = v => {
+  const c = Math.max(v, MIN_Y);
+  const t = (Math.log10(c) - Math.log10(MIN_Y)) / (Math.log10(MAX_Y) - Math.log10(MIN_Y));
+  return H - M.b - t * (H - M.s - M.b);
+};
+
+function eix(svg){
+  let s = '';
+  for (let e = -6; e <= 0; e++){
+    const yy = y(Math.pow(10, e));
+    s += `<line x1="${M.e}" y1="${yy}" x2="${W-M.d}" y2="${yy}" stroke="#eee8df" stroke-width="1"/>`;
+    s += `<text x="${M.e-7}" y="${yy+4}" text-anchor="end" font-size="10" fill="#9a948b">10${sup(e)}</text>`;
+  }
+  for (let i = 0; i <= N; i += 6){
+    s += `<text x="${x(i)}" y="${H-M.b+16}" text-anchor="middle" font-size="10" fill="#9a948b">${i}</text>`;
+  }
+  s += `<line x1="${M.e}" y1="${H-M.b}" x2="${W-M.d}" y2="${H-M.b}" stroke="#cfc8bd" stroke-width="1"/>`;
+  s += `<text x="${(M.e+W-M.d)/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="#6b6b6b">interval (6 cicles, després observació)</text>`;
+  return s;
+}
+const sup = e => e === 0 ? '⁰' : '⁻' + ['⁰','¹','²','³','⁴','⁵','⁶'][Math.abs(e)];
+
+function corba(carrega, color, retalla, llindar){
+  const punts = carrega.map((v,i) => `${x(i).toFixed(1)},${y(retalla ? Math.max(v,llindar) : v).toFixed(1)}`);
+  return `<polyline points="${punts.join(' ')}" fill="none" stroke="${color}" stroke-width="2.1"
+           stroke-linejoin="round" stroke-linecap="round"/>`;
+}
+
+function dibuixa(){
+  const llindar = Math.pow(10, parseFloat(document.getElementById('llindar').value));
+  const dosi = parseFloat(document.getElementById('dosi').value);
+  document.getElementById('vLlindar').textContent = (llindar*100).toFixed(llindar < 0.01 ? 2 : 1) + '%';
+  document.getElementById('vDosi').textContent = dosi.toFixed(1);
+
+  const dades = FRACCIONS.map(f => simula(f, dosi));
+  const banda = `<rect x="${M.e}" y="${y(llindar)}" width="${W-M.e-M.d}" height="${Math.max(0,(H-M.b)-y(llindar))}"
+                  fill="#6b6b6b" opacity="0.10"/>
+                 <line x1="${M.e}" y1="${y(llindar)}" x2="${W-M.d}" y2="${y(llindar)}"
+                  stroke="#6b6b6b" stroke-width="1" stroke-dasharray="4 3"/>`;
+
+  document.getElementById('gVeritat').innerHTML =
+    eix() + banda + dades.map((c,i) => corba(c, COLORS_HEX[i], false, llindar)).join('');
+  document.getElementById('gVist').innerHTML =
+    eix() + banda + dades.map((c,i) => corba(c, COLORS_HEX[i], true, llindar)).join('');
+
+  document.getElementById('llegenda').innerHTML = FRACCIONS.map((f,i) =>
+    `<span><i class="mostra" style="background:${COLORS_HEX[i]}"></i>fracció resistent ${f.toExponential(0)}</span>`).join('');
+
+  const files = dades.map((c, i) => {
+    const nadir = Math.min(...c);
+    const iNadir = c.indexOf(nadir);
+    let visible = '—';
+    for (let k = iNadir; k < c.length; k++){ if (c[k] >= llindar){ visible = 'interval ' + k; break; } }
+    const amagat = nadir < llindar;
+    return `<tr>
+      <td>${FRACCIONS[i].toExponential(0)}</td>
+      <td>${nadir.toExponential(2)}</td>
+      <td>${Math.max(nadir, llindar).toExponential(2)}</td>
+      <td><span class="pastilla ${amagat?'si':'no'}">${amagat?'sí, indistingible':'no, encara es veu'}</span></td>
+      <td>${visible}</td></tr>`;
+  });
+  document.querySelector('#taula tbody').innerHTML = files.join('');
+
+  const amagats = dades.filter(c => Math.min(...c) < llindar).length;
+  const temps = dades.map(c => {
+    const iN = c.indexOf(Math.min(...c));
+    for (let k = iN; k < c.length; k++) if (c[k] >= llindar) return k;
+    return null;
+  }).filter(v => v !== null);
+  const rang = temps.length > 1 ? Math.max(...temps) - Math.min(...temps) : 0;
+
+  let text;
+  if (amagats >= 2 && rang >= 2){
+    text = `<b>Això és el que s'ha d'entendre.</b> ${amagats} dels 4 tumors toquen fons per sota del
+      llindar, i a la dreta es llegeixen <b>exactament igual</b>: la mateixa resposta completa.
+      Però tornen a ser visibles amb ${rang} intervals de diferència. La informació que els separa
+      <b>existeix, és determinista, i no es pot mesurar</b>. No falten dades: falta resolució.`;
+  } else if (amagats === 0){
+    text = `<b>Amb aquest llindar es veu tot.</b> Els quatre tumors es distingeixen al panell de la
+      dreta, i la profunditat de la resposta sí que diu quant durarà. Baixa el llindar — és a dir,
+      millora l'instrument — i mira com es perd aquesta informació.`;
+  } else {
+    text = `<b>${amagats} de 4 queden amagats.</b> Mou el llindar fins que en quedin tres: aleshores
+      tres tumors molt diferents es llegeixen com la mateixa resposta completa.`;
+  }
+  document.getElementById('conclusio').innerHTML = text;
+}
+
+document.getElementById('llindar').addEventListener('input', dibuixa);
+document.getElementById('dosi').addEventListener('input', dibuixa);
+dibuixa();
+</script>
+</body>
+</html>

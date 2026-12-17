@@ -56,7 +56,7 @@ run. Full criteria and the state of the published evidence are in
 | H1 | A cell's state survives being written as ranked gene names | 01 | laptop | lossy by construction; cost untested |
 | H2 | There is compound-specific signal above the dataset average | 02 | laptop | signal exists, mostly the average |
 | H3 | The model reads molecular structure, not compound identity | 04 | GPU | SMILES carries the signal, name does not (T4) |
-| H3b | What it reads is chemistry, not character overlap | 04b | GPU | **open**; first run favours characters, control arm added |
+| H3b | What it reads is chemistry, not character overlap | 04b | GPU | **answered, negatively**: not invariant to rewriting the same molecule |
 | H4 | Dose is used | 06 | GPU | **open** |
 | H5 | The response is context-specific | 07 | GPU | **weak** in published evidence |
 | H6 | Pretraining beats retrieval | 08 | GPU | **contested** |
@@ -70,6 +70,17 @@ run. Full criteria and the state of the published evidence are in
 Every notebook ends with a **"Reading this notebook's output"** section: what
 counts as working, what counts as broken, and what the result does not license
 you to say. Read it before quoting any number.
+
+[docs/lessons.md](docs/lessons.md) collects what the project taught about
+method — the nine findings that arrived repeatedly, by different roads, each
+pointing at the run that produced it. It is the shortest useful entry point to
+this repository.
+
+[web/llindar-deteccio.ca.html](web/llindar-deteccio.ca.html) is notebook 14's
+detection-limit result as a page you can open by double-clicking: drag the
+threshold and watch four clearly different tumours collapse into the same
+reading. No server, no libraries, no network. Its model is checked against
+`cellsentence.repair` numerically, and it is in Catalan.
 
 **Notebooks that are scaffolds** (written, never executed against the real
 model, because they need a GPU the author does not have): 03, 04, 04b, 06, 07,
@@ -309,7 +320,7 @@ This notebook models DNA repair and nothing else. It is not clinical
 information and predicts nothing about any patient.
 
 
-### 4.6 The chemistry signal is real, and so far looks like string matching
+### 4.6 The chemistry signal is real, and it is not chemistry
 
 Notebook 04's ablation, run on a Colab T4, put the noise floor at 0.429 (the
 true prompt with the concentration written `0.50` instead of `0.5`) and the
@@ -317,31 +328,49 @@ decoy-SMILES arm at 0.013. Masking the compound name scored 0.633, *above* the
 floor: the name matters less than reformatting a number. So the SMILES field
 carries the signal and compound identity does not.
 
-Notebook 04b asks what the model does with that field. First run:
+Notebook 04b asks what the model does with that field, and the control arm
+answers it.
 
-| arm | Tanimoto | text overlap | Jaccard |
-|---|---|---|---|
-| Panobinostat carboxylic acid | 0.827 | 0.833 | 0.127 |
-| Vorinostat | 0.190 | 0.113 | 0.081 |
-| Aspirin | 0.143 | 0.104 | 0.013 |
+| arm | Tanimoto | text overlap | same molecule | Jaccard |
+|---|---|---|---|---|
+| Panobinostat, rewritten | 1.000 | 0.093 | **yes** | **0.026** |
+| Panobinostat carboxylic acid | 0.827 | 0.833 | no | 0.127 |
+| Vorinostat | 0.190 | 0.113 | no | 0.081 |
+| Aspirin | 0.143 | 0.104 | no | 0.013 |
 
-The acid analogue has lost the group that makes the drug work and stayed
-closest; vorinostat kept the target, the mechanism and the zinc-binding group
-and fell away. That ordering is what string matching predicts and what
-pharmacology does not.
+The rewritten arm is panobinostat — identical InChIKey
+`FPOHNWQLNRZRFC-ZHACJKMWSA-N`, Tanimoto 1.000, E-alkene intact — written by
+traversing the molecular graph from a different starting atom, and chosen from
+351 valid rewritings as the one least similar to the reference as a character
+string. **It scored 0.026, twice aspirin's and a sixteenth of the noise floor.**
+Given the same molecule written another way, the model answers as if it were a
+different compound.
 
-**But character overlap does not explain all of it.** Vorinostat and aspirin
-are within 0.01 of each other in text overlap and six-fold apart in Jaccard.
-Whatever separates them is not spelling, and vorinostat is the one that shares
-the drug class.
+The ordering of the other arms points the same way. The acid analogue has lost
+the group that makes the drug work and stayed closest; vorinostat kept the
+target, the mechanism and the zinc-binding group and fell away. That is what
+string matching predicts and what pharmacology does not.
 
-So the first run is suggestive and not conclusive, and a control was missing.
-It is now the first arm of the series: **panobinostat rewritten** — identical
-InChIKey, Tanimoto 1.000, chosen from 351 valid rewritings as the one least
-similar to the reference as text (0.093, below aspirin's 0.104). If a model
-scores the same molecule like a different compound, it has no representation of
-the molecule at all, and no reading of the other arms rescues the claim. That
-arm has not been run yet.
+A sharper hypothesis fits all four numbers, generated after the fact and so
+needing its own test: the model matches **literal fragments**, and the fragment
+that matters is the pharmacophore in one particular spelling. Vorinostat and
+aspirin have near-identical character overlap (0.113 against 0.104) and differ
+six-fold in output; the single 4-gram vorinostat shares and aspirin does not is
+`=O)N`, the hydroxamic acid written canonically. In the rewrite that same group
+is present but spelled `C(NO)=O`, and the similarity disappears with it.
+
+So the pharmacophore is doing work, as a substring rather than as chemistry.
+The pre-registered test is one more arm: vorinostat rewritten so its hydroxamic
+acid falls out of canonical orientation. If it drops to aspirin's level, the
+fragment account holds; if it does not, that account is wrong.
+
+**What this licenses, and what it does not.** One synthetic cell, five prompts,
+4-bit weights, one HDAC series, greedy decoding, one rewriting out of 351. It
+does not show that CellGemma has no chemistry. It shows that this model, as
+prompted here, is **not invariant to SMILES canonicalization** — and a
+representation that changes when the spelling changes is not a representation
+of a molecule. For scaffold-split generalization, that is a negative answer, and
+negative answers of this kind are cheap to get and rarely reported.
 
 
 ## 5. Errors found, and predictions that failed

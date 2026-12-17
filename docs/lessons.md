@@ -1,0 +1,163 @@
+# What this repository actually taught
+
+Fourteen notebooks, a GPU afternoon, and four failed predictions later, the same
+few lessons keep arriving by different roads. They are collected here because
+each one cost something to learn and none of them is specific to this project.
+
+Every claim below points at the run that produced it.
+
+---
+
+## 1. The metric decides the answer, and it decides it silently
+
+This happened five separate times, in five unrelated places.
+
+| where | two defensible metrics | what they said |
+|---|---|---|
+| notebook 02 | random split vs scaffold split | retrieval scores 0.953 or 0.637 |
+| notebook 05 | weak vs strong saturation | mechanistic wins by 18 points, or loses by 16 |
+| notebook 13 | Pearson delta vs MAE | chemistry adds nothing, or adds everything |
+| notebook 14 | selectivity as ratio vs difference | dose higher is always better, or best at 6.00 |
+| notebook 14 | progression at 1.2x nadir vs a fixed threshold | identical for every tumour, or 15 vs 6 |
+
+None of these is a trick. Each metric is the one a competent person would
+reach for. The lesson is not "pick the right metric" — it is that **a single
+number reported without its alternative is not a result**, and that the
+alternative has to be computed, not imagined.
+
+The worst case in the list is the progression criterion, because it is
+*scale-free*: exponential regrowth takes the same time to multiply by 1.2
+whatever it starts from, so that definition cannot see a difference in scale
+even in principle. A metric can be defined so that it is blind, and nothing in
+the output says so.
+
+## 2. A verdict must be computed from the numbers, never printed beside them
+
+Two notebooks printed a conclusion that contradicted the data directly above
+it. One announced "the three arms are close to 1.00, so structure does not
+change the answer" over Jaccards of 0.013 and 0.039. Another blamed the
+documented chat template for what was a CUDA out-of-memory error.
+
+Both were hardcoded strings. Both were written while looking at a result that
+later changed. Every verdict in this repository is now derived from the values
+it reports, and the tests fail if a verdict's premise is removed.
+
+The failure mode is specific and worth naming: **prose written beside an
+output does not update when the output does.** If a sentence states a result,
+it has to be generated from that result.
+
+## 3. Nothing is interpretable without a noise floor
+
+The chemistry ablation measured Jaccard 0.013 between arms and read as a
+decisive effect. It was not interpretable at all, because greedy decoding also
+drifts — and nobody had measured how much.
+
+Adding one arm fixed it: the true prompt with the concentration written `0.50`
+instead of `0.5`. Semantically identical, so whatever it scores is drift. It
+scored **0.429**. Suddenly every other number had a scale: masking the compound
+name scored 0.633, *above* the floor, meaning the name mattered less than
+reformatting a number.
+
+A control that costs one extra run turned an uninterpretable experiment into an
+interpretable one. It should have been there from the first design.
+
+## 4. A check that reconstructs what it checks cannot fail
+
+Three times, in one project.
+
+- Every notebook's `source` array was built by splitting on newlines without
+  re-adding them, which the `.ipynb` format requires. The verification
+  extracted each cell as `"\n".join(cell["source"])` — re-adding exactly the
+  character that was missing. 133 broken cells passed a clean check, and the
+  bug surfaced only when a human ran cell 1 on a real Colab runtime.
+- A browser-page checker matched `y="4 3"` inside `stroke-dasharray` and
+  reported a false failure.
+- Fixing that checker deleted the real polyline test instead of the redundant
+  one, and it then printed OK while verifying nothing.
+
+The pattern is always the same: **the checker shares an assumption with the
+thing it checks.** The only reliable cure is to verify by a different route
+than the one that produced the artifact — execute the notebook in a kernel,
+compare the browser model against the Python model numerically, run the thing
+a user would run.
+
+## 5. The confound hides inside what looks like the signal
+
+The chemistry series was designed to separate structural similarity from
+pharmacology. It did. But character overlap — the SMILES as literal text — had
+not been measured, and it turned out to track chemical similarity closely
+enough to explain most of the result.
+
+Worse, the pharmacophore is *also a substring*. The hydroxamic acid that
+chelates zinc in the HDAC active site is a chemical feature and the characters
+`=O)N` at the same time. Any experiment that varies one varies the other.
+
+Only two contrasts in the whole series were free of it: the same molecule
+written another way (identical chemistry, least similar string), and vorinostat
+against aspirin (near-identical strings, one shares the target). Those two
+carried all the information. The other arms were decoration.
+
+**Measure the confound before you design around it**, not after the result
+looks interesting.
+
+## 6. More data cannot supply information that is not in it
+
+Quadrupling the population from 2000 to 8000 patients bought 4.6 points of
+error. One measurement from the individual bought 19. Knowing the true
+parameter outright bought less than the measurement did.
+
+And the sharper version, from notebook 14: the informative quantity can be
+present, deterministic, and **below the instrument**. The burden at nadir
+equals the resistant subclone's fraction to within a constant, so depth of
+response predicts durability exactly — but three revertant fractions spanning
+three orders of magnitude all bottom out below a detection limit of 0.01 and
+read as the same complete response.
+
+There was no data problem and no model problem. There was a resolution problem,
+and no amount of either would have fixed it.
+
+## 7. Pre-register, and report the failures first
+
+Four pre-registered predictions failed in this repository. Each failure taught
+more than the three that held.
+
+- The learned model did not collapse out of range — the winner **reverses**
+  with saturation strength, crossing near Km ≈ 3.
+- Novelty tracked the mechanistic model's error too, a confound along the dose
+  axis.
+- Bliss excess was four times larger in the cell being *spared*, because the
+  statistic measures curvature and that cell is the one with spare capacity.
+- Nadir depth predicted durability perfectly, the opposite of the prediction —
+  and then could not be measured, which was the real finding.
+
+A prediction written down beforehand converts a disappointment into a result.
+Written afterwards, it converts a result into a story.
+
+## 8. Tests and runs find different things
+
+88 tests were green while two design faults sat in the one notebook that
+cannot run without a GPU. Twenty minutes on a borrowed Colab T4 found both: a
+bfloat16 compute type on a card that has no bfloat16, and a logits tensor sized
+by the full prompt length against a 20,000-token gene vocabulary.
+
+Neither was reachable by a unit test, because both live where the code meets
+hardware it has never met. **The part you cannot test is the part to run by
+hand**, and the fact that everything else is green is not evidence about it.
+
+## 9. Cost is a design constraint, not an afterthought
+
+The repository has an invariant: a public fork costs its owner nothing. No Git
+LFS, no committed data, no keys, no hosted service. That constraint shaped
+every decision — synthetic datasets instead of downloads, Colab badges instead
+of an inference endpoint, browser-side simulation instead of a server.
+
+The first time it was nearly broken was the proposal to deploy a GPU endpoint,
+which would have made every stranger's curiosity a line on the owner's bill.
+Writing the invariant down is what made that visible before anything was built.
+
+---
+
+## The one-line version
+
+Measure the floor, compute the verdict, check by a different road than you
+built it, write the prediction down first, and say what you cannot conclude.
