@@ -181,6 +181,37 @@ leaves the good direction unclear. The rule was written down and then not
 applied, which is the ordinary way rules fail. **A figure is not finished when
 it is correct; it is finished when it cannot be read backwards.**
 
+## 11. A continuous model cannot cure anyone, and will not say so
+
+Asked why none of the curves reaches zero, the model has an embarrassing
+answer: it multiplies the burden by a fraction every cycle, and a fraction of a
+fraction is never zero. Swept hard enough it returns a burden of **1e-110** —
+fewer cells than there are atoms in the tumour — without complaint.
+
+The quantity that ends a tumour is **one cell**. Below that there is nothing
+left to multiply. A model with no notion of the last cell has no notion of
+cure, and every number it prints below that floor is arithmetic rather than
+biology.
+
+The page now draws the one-cell line, taking a burden of 1.0 as 10⁹ cells, so
+the floor is visible rather than implied. At dose 6.5 the deepest nadir is
+549,000 cells — five orders of magnitude above it. At dose 12.0 it is 2 cells,
+and eradication becomes conceivable.
+
+What a better model would add is stochastic extinction near that line: when the
+expected number of cells falls below a few, the tumour either dies out or does
+not, and which one is a coin toss. This model has no coin. It was found by a
+reader asking the obvious question, which is the second time in this document
+that the obvious question beat the design.
+
+**The sharpest thing the page now shows** was invisible before the question was
+asked. At dose 6.5 the resistant clone *grows during treatment*: 0.734
+survival times 1.9 regrowth is 1.394 per period. So the nadir arrives before
+the cycles end, and adding cycles changes nothing — 6, 9, 12, 18 and 24 cycles
+all bottom out at exactly 5.489e-4. Only raising the dose until that product
+drops below 1 changes the outcome. A reader who could not follow the time axis
+surfaced a mechanism the author had not looked at.
+
 ---
 
 ## The one-line version

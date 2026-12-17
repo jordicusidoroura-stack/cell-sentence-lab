@@ -57,6 +57,11 @@
     <p><b>Compte amb la direcció:</b> l'eix vertical és <b>quant tumor queda</b>, així que
     <b>baixar és millorar i pujar és recaure</b>. El tram que puja a la dreta de cada corba
     no és el tumor desapareixent: és el tumor <b>tornant</b> després d'aturar el tractament.</p>
+    <p><b>Per què cap corba no arriba mai a zero?</b> Perquè aquest model tracta el tumor com
+    una quantitat contínua: cada cicle el multiplica per una fracció, i una fracció d'una
+    fracció mai no és zero. El que marca el final de debò és la línia de <b>1 cèl·lula</b>:
+    per sota d'ella no queda res a què multiplicar. Prenent una càrrega d'1,0 com a 10⁹
+    cèl·lules, mira si alguna combinació hi arriba.</p>
     <p>El panell de l'esquerra és <b>la veritat</b>: quantes cèl·lules queden de debò.
     El de la dreta és <b>el que veu l'escàner</b>, que no pot distingir res per sota del seu
     llindar. Mou el llindar i mira què passa amb els quatre tumors.</p>
@@ -70,6 +75,10 @@
     <div class="ctrl">
       <label>Dosi per cicle: <b id="vDosi"></b> unitats</label>
       <input type="range" id="dosi" min="4" max="14" step="0.1" value="8">
+    </div>
+    <div class="ctrl">
+      <label>Cicles de tractament: <b id="vCicles"></b></label>
+      <input type="range" id="cicles" min="1" max="12" step="1" value="6">
     </div>
   </div>
 
@@ -91,7 +100,7 @@
   <table id="taula">
     <thead><tr>
       <th>Fracció resistent inicial</th>
-      <th>Nadir real</th>
+      <th>Cèl·lules al pitjor moment</th>
       <th>Nadir que es veu</th>
       <th>Resposta completa?</th>
       <th>Torna a ser visible</th>
@@ -107,7 +116,12 @@
     <b>il·lustratius</b>: no estan ajustats a cap mesura i cap número d'aquí és una quantitat
     sobre el món. El que s'aprèn són les <b>formes</b>. No prediu res sobre cap persona, cap
     tumor ni cap tractament, i no és informació clínica.
-    Els intervals són passos del model, no setmanes ni mesos.
+    Els períodes són passos del model, no setmanes ni mesos.
+    <b>El model no sap extingir-se:</b> multiplica per fraccions indefinidament i pot arribar a
+    valors com 10⁻¹¹⁰, que no volen dir res — menys d'una cèl·lula ja és cap. La línia d'1
+    cèl·lula hi és per veure on acaba el que té sentit, i suposa 10⁹ cèl·lules a la càrrega
+    inicial. Un model honest hi afegiria extinció a l'atzar prop d'aquesta línia; aquest no en
+    té, i per això no pot parlar de curació.
     El codi és el mateix model de <code>cellsentence.repair</code> del repositori
     <b>cell-sentence-lab</b>, quadern 14, i els seus valors estan verificats contra ell.
   </p>
@@ -146,9 +160,13 @@ function simula(fraccio, dosi, nCicles=6, rebrot=1.9, nIntervals=24){
 // ---8<--- FI MODEL
 
 const FRACCIONS = [1e-4, 1e-3, 1e-2, 1e-1];
+const NOMS = ['1 de cada 10.000 cèl·lules', '1 de cada 1.000', '1 de cada 100', '1 de cada 10'];
+let CICLES = 6;
 const COLORS = ['var(--c1)','var(--c2)','var(--c3)','var(--c4)'];
 const COLORS_HEX = ['#1F3F63','#3B6EA8','#8AA8C8','#C2492C'];
-const MIN_Y = 1e-6, MAX_Y = 2, N = 24;
+const MIN_Y = 1e-10, MAX_Y = 2, N = 24;
+const CELLULES_INICIALS = 1e9;
+const UNA_CELLULA = 1 / CELLULES_INICIALS;
 const M = {e:52, d:14, s:12, b:38}, W = 460, H = 300;
 
 const x = i => M.e + (i / N) * (W - M.e - M.d);
@@ -161,10 +179,10 @@ const y = v => {
 function eix(svg){
   let s = '';
   // Fase de tractament: 6 cicles. Despres, nomes observacio.
-  s += `<rect x="${M.e}" y="${M.s}" width="${x(6)-M.e}" height="${H-M.b-M.s}" fill="#3B6EA8" opacity="0.055"/>`;
-  s += `<text x="${(M.e+x(6))/2}" y="${M.s+11}" text-anchor="middle" font-size="10" fill="#7d8fa6">tractament</text>`;
-  s += `<text x="${(x(6)+W-M.d)/2}" y="${M.s+11}" text-anchor="middle" font-size="10" fill="#9a948b">sense tractament</text>`;
-  for (let e = -6; e <= 0; e++){
+  s += `<rect x="${M.e}" y="${M.s}" width="${x(CICLES)-M.e}" height="${H-M.b-M.s}" fill="#3B6EA8" opacity="0.055"/>`;
+  s += `<text x="${(M.e+x(CICLES))/2}" y="${M.s+11}" text-anchor="middle" font-size="10" fill="#7d8fa6">tractament</text>`;
+  if (CICLES <= 20) s += `<text x="${(x(CICLES)+W-M.d)/2}" y="${M.s+11}" text-anchor="middle" font-size="10" fill="#9a948b">sense tractament</text>`;
+  for (let e = -10; e <= 0; e += 2){
     const yy = y(Math.pow(10, e));
     s += `<line x1="${M.e}" y1="${yy}" x2="${W-M.d}" y2="${yy}" stroke="#eee8df" stroke-width="1"/>`;
     s += `<text x="${M.e-7}" y="${yy+4}" text-anchor="end" font-size="10" fill="#9a948b">10${sup(e)}</text>`;
@@ -177,11 +195,15 @@ function eix(svg){
   s += `<text x="${W-M.d-2}" y="${y(1)-5}" text-anchor="end" font-size="9.5" fill="#9a948b">mida inicial</text>`;
   // Quina direccio es bona: sense aixo, una corba que puja sembla una millora.
   s += `<text transform="translate(13,${(M.s+H-M.b)/2}) rotate(-90)" text-anchor="middle" font-size="10" fill="#6b6b6b">\u2193 menys tumor \u00e9s millor</text>`;
+  // Una sola cellula: per sota d'aixo el tumor s'ha acabat de debo.
+  s += `<line x1="${M.e}" y1="${y(UNA_CELLULA)}" x2="${W-M.d}" y2="${y(UNA_CELLULA)}" stroke="#2E7D5B" stroke-width="1.2"/>`;
+  s += `<text x="${M.e+4}" y="${y(UNA_CELLULA)-4}" font-size="9.5" fill="#2E7D5B">1 cèl·lula: res a sota</text>`;
   s += `<line x1="${M.e}" y1="${H-M.b}" x2="${W-M.d}" y2="${H-M.b}" stroke="#cfc8bd" stroke-width="1"/>`;
-  s += `<text x="${(M.e+W-M.d)/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="#6b6b6b">interval (6 cicles, després observació)</text>`;
+  s += `<text x="${(M.e+W-M.d)/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="#6b6b6b">període (tots iguals; els ombrejats porten tractament)</text>`;
   return s;
 }
-const sup = e => e === 0 ? '⁰' : '⁻' + ['⁰','¹','²','³','⁴','⁵','⁶'][Math.abs(e)];
+const DIGITS = ['⁰','¹','²','³','⁴','⁵','⁶','⁷','⁸','⁹'];
+const sup = e => e === 0 ? '⁰' : '⁻' + String(Math.abs(e)).split('').map(d => DIGITS[+d]).join('');
 
 function corba(carrega, color, retalla, llindar){
   const punts = carrega.map((v,i) => `${x(i).toFixed(1)},${y(retalla ? Math.max(v,llindar) : v).toFixed(1)}`);
@@ -192,10 +214,12 @@ function corba(carrega, color, retalla, llindar){
 function dibuixa(){
   const llindar = Math.pow(10, parseFloat(document.getElementById('llindar').value));
   const dosi = parseFloat(document.getElementById('dosi').value);
+  CICLES = parseInt(document.getElementById('cicles').value, 10);
+  document.getElementById('vCicles').textContent = CICLES;
   document.getElementById('vLlindar').textContent = (llindar*100).toFixed(llindar < 0.01 ? 2 : 1) + '%';
   document.getElementById('vDosi').textContent = dosi.toFixed(1);
 
-  const dades = FRACCIONS.map(f => simula(f, dosi));
+  const dades = FRACCIONS.map(f => simula(f, dosi, CICLES));
   const banda = `<rect x="${M.e}" y="${y(llindar)}" width="${W-M.e-M.d}" height="${Math.max(0,(H-M.b)-y(llindar))}"
                   fill="#6b6b6b" opacity="0.10"/>
                  <line x1="${M.e}" y1="${y(llindar)}" x2="${W-M.d}" y2="${y(llindar)}"
@@ -207,7 +231,7 @@ function dibuixa(){
     eix() + banda + dades.map((c,i) => corba(c, COLORS_HEX[i], true, llindar)).join('');
 
   document.getElementById('llegenda').innerHTML = FRACCIONS.map((f,i) =>
-    `<span><i class="mostra" style="background:${COLORS_HEX[i]}"></i>fracció resistent ${f.toExponential(0)}</span>`).join('');
+    `<span><i class="mostra" style="background:${COLORS_HEX[i]}"></i>comença amb ${NOMS[i]} resistents</span>`).join('');
 
   const files = dades.map((c, i) => {
     const nadir = Math.min(...c);
@@ -218,7 +242,7 @@ function dibuixa(){
     const amagat = nadir < llindar;
     return `<tr>
       <td>${FRACCIONS[i].toExponential(0)}</td>
-      <td>${nadir.toExponential(2)}</td>
+      <td>${(nadir*CELLULES_INICIALS).toLocaleString('ca-ES', {maximumFractionDigits:0})}</td>
       <td>${Math.max(nadir, llindar).toExponential(2)}</td>
       <td><span class="pastilla ${amagat?'si':'no'}">${amagat?'sí, indistingible':'no, encara es veu'}</span></td>
       <td>${visible}</td>
@@ -250,11 +274,27 @@ function dibuixa(){
     text = `<b>${amagats} de 4 queden amagats.</b> Mou el llindar fins que en quedin tres: aleshores
       tres tumors molt diferents es llegeixen com la mateixa resposta completa.`;
   }
-  document.getElementById('conclusio').innerHTML = text;
+  const minim = Math.min(...dades.map(c => Math.min(...c)));
+  const creix = supervivencia(dosi, true) * 1.9;
+  let extra = ` <b>Sobre desaparèixer:</b> el millor dels quatre baixa fins a
+    ${(minim*CELLULES_INICIALS).toLocaleString('ca-ES',{maximumFractionDigits:0})} cèl·lules`;
+  extra += minim < UNA_CELLULA
+    ? `, <b>per sota d'una sola cèl·lula</b>: amb aquests paràmetres el tumor s'acabaria de debò.`
+    : `, molt per sobre d'una sola cèl·lula. No desapareix.`;
+  if (creix > 1){
+    extra += ` I el clon resistent <b>creix durant el tractament</b> (${creix.toFixed(2)} per
+      període): per això el fons arriba abans que s'acabin els cicles, i allargar-los no serveix
+      de res. Puja la dosi fins que aquest número baixi d'1.`;
+  } else {
+    extra += ` A aquesta dosi el clon resistent també minva (${creix.toFixed(2)} per període),
+      i per això afegir cicles sí que baixa el fons.`;
+  }
+  document.getElementById('conclusio').innerHTML = text + extra;
 }
 
 document.getElementById('llindar').addEventListener('input', dibuixa);
 document.getElementById('dosi').addEventListener('input', dibuixa);
+document.getElementById('cicles').addEventListener('input', dibuixa);
 dibuixa();
 </script>
 </body>
