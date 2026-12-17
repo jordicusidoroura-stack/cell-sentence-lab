@@ -297,3 +297,40 @@ STRUCTURE_VS_PHARMACOLOGY = (
         "Unrelated in structure, target and mechanism. The floor.",
     ),
 )
+
+
+def make_invariance_predict(runner: "CellGemmaRunner", *, control_expression,
+                            mean_global_expression, gene_names, top_k: int = 200,
+                            temperature: float = 0.0, seed: int | None = 0,
+                            max_new_tokens: int = 256):
+    """Adapt a runner to the battery's ``Predict`` protocol.
+
+    The battery hands over a prompt it built itself, so that every arm differs
+    only where the probe intends. This wraps that prompt in the cell-sentence
+    context the model needs, runs it, and returns the residual gene tokens as a
+    ranked list.
+
+    ``temperature=0`` by default. The battery's noise floor measures decoding
+    drift, and leaving sampling on would mix that drift into every other arm;
+    with greedy decoding the floor isolates it.
+
+    The battery is model-agnostic on purpose: anything with a ``__call__``
+    taking a prompt and returning ranked strings can be measured by it, so a
+    second model needs an adapter like this one and nothing else.
+    """
+    from .invariance import Predict  # noqa: F401  (documents the contract)
+
+    control_sentence = to_cell_sentence(control_expression, gene_names, top_k=top_k)
+    global_sentence = to_cell_sentence(mean_global_expression, gene_names, top_k=top_k)
+
+    def predict(prompt: str):
+        full = build_prompt(prompt, control_sentence, global_sentence)
+        raw = runner.generate(full, max_new_tokens=max_new_tokens,
+                              temperature=temperature, seed=seed)
+        up, down = parse_residual_tokens(raw)
+        # Direction is dropped here on purpose: this battery asks whether the
+        # model recognizes the molecule at all, which is prior to whether it
+        # gets the direction right. Keeping direction would conflate the two.
+        return list(up) + list(down)
+
+    return predict

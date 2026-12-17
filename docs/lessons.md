@@ -1,5 +1,19 @@
 # What this repository actually taught
 
+> **This file is shared, whole, by two repositories.**
+>
+> `cell-sentence-lab` asks whether a language model given a cell's expression
+> and a drug can predict the response. `dna-repair-lab` is a mechanistic model
+> of DNA repair, platinum and PARP inhibition. They were one repository until
+> the questions turned out to need different evidence.
+>
+> The lessons are not split between them, because they do not divide that way:
+> *the metric decides the answer* was learned on the mechanistic side and
+> applies to the other, and *nothing is interpretable without a noise floor*
+> was learned on the language-model side and applies to both. Each entry names
+> the run that produced it, so a lesson can be traced to whichever repository
+> holds that run.
+
 Fourteen notebooks, a GPU afternoon, and four failed predictions later, the same
 few lessons keep arriving by different roads. They are collected here because
 each one cost something to learn and none of them is specific to this project.
