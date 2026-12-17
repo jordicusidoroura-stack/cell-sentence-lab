@@ -254,6 +254,28 @@ which is which.
 
 **An extrapolation that is not marked is a claim.**
 
+## 14. An axis without units still makes a claim
+
+Asked whether the x axis was months or cycles, the honest answer was neither:
+a period is a step of the model, defined circularly as the interval in which
+one cycle is given and the tumour regrows by 1.9.
+
+But unitless is not claim-free. A regrowth of 1.9 per period **implies a
+doubling time of 1.08 periods**, and that implication survives having no
+units. Anchor the period to a three-week cycle and the model is asserting a
+23-day doubling time -- the aggressive end of what is observed in solid
+tumours. A reader who takes the axis for months is not misreading the figure;
+they are reading an assumption the figure never stated. For a 60-day doubling
+time on three-week cycles the regrowth parameter would have to be 1.275, not
+1.9.
+
+The parameter had been called illustrative and left there for four notebooks.
+Nobody had asked what it implies, which is a cheap arithmetic step and the
+first thing a specialist would check.
+
+**Every free parameter implies something testable.** Illustrative is a reason
+to work out what it implies, not permission to skip it.
+
 ---
 
 ## The one-line version

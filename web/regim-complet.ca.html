@@ -106,7 +106,15 @@
   <p class="nota">
     <b>Què és i què no és.</b> Paràmetres <b>il·lustratius</b>, cap d'ells ajustat a una mesura.
     Cap número d'aquí és una quantitat sobre el món i això <b>no és informació clínica</b>.
-    Els períodes són passos del model. La càrrega 1,0 són 10⁹ cèl·lules i per sota d'1 cèl·lula
+
+    <b>L'eix horitzontal no té unitats.</b> Un període és un pas del model, definit de manera
+    circular: l'interval en què es dóna un cicle i el tumor es multiplica per 1,9. No són mesos
+    ni setmanes. El que sí fa és <b>implicar</b> una velocitat: amb un rebrot d'1,9 el tumor
+    <b>es dobla cada 1,08 períodes</b>. Si ancoressis el període a un cicle de 3 setmanes, això
+    serien <b>23 dies de temps de doblatge</b> — l'extrem agressiu del que s'observa en tumors
+    sòlids. Llegir l'eix com a mesos, doncs, exagera la velocitat de recaiguda. Per a un
+    doblatge de 60 dies amb cicles de 3 setmanes, el rebrot hauria de ser 1,275 i no 1,9.
+    La càrrega 1,0 són 10⁹ cèl·lules i per sota d'1 cèl·lula
     no queda res; el model, però, <b>no sap extingir-se</b> i continua multiplicant fraccions.
     Més enllà de l'horitzó marcat no hi ha res que sostingui el que dibuixa: és extrapolació.
     El codi és <code>cellsentence.regimen</code> del repositori <b>cell-sentence-lab</b>,
@@ -228,6 +236,7 @@ function dibuixa(){
   for (let i = 0; i <= N; i += 6)
     s += `<text x="${x(i,W1)}" y="${H1-M.b+15}" text-anchor="middle" font-size="10" fill="#9a948b">${i}</text>`;
   s += `<line x1="${M.e}" y1="${H1-M.b}" x2="${W1-M.d}" y2="${H1-M.b}" stroke="#cfc8bd"/>`;
+  s += `<text x="${(M.e+W1-M.d)/2}" y="${H1-6}" text-anchor="middle" font-size="11" fill="#6b6b6b">període: un cicle de tractament \u00b7 sense calibrar a setmanes</text>`;
   document.getElementById('gCarrega').innerHTML = s;
 
   // --- panell 2: toxicitats ---
@@ -247,7 +256,7 @@ function dibuixa(){
   for (let i = 0; i <= N; i += 6)
     u += `<text x="${x(i,W2)}" y="${H2-M.b+15}" text-anchor="middle" font-size="10" fill="#9a948b">${i}</text>`;
   u += `<line x1="${M.e}" y1="${H2-M.b}" x2="${W2-M.d}" y2="${H2-M.b}" stroke="#cfc8bd"/>`;
-  u += `<text x="${(M.e+W2-M.d)/2}" y="${H2-6}" text-anchor="middle" font-size="11" fill="#6b6b6b">període</text>`;
+  u += `<text x="${(M.e+W2-M.d)/2}" y="${H2-6}" text-anchor="middle" font-size="11" fill="#6b6b6b">període: un cicle de tractament \u00b7 sense calibrar a setmanes</text>`;
   document.getElementById('gTox').innerHTML = u;
 
   // --- taula i conclusio ---
