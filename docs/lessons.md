@@ -159,6 +159,28 @@ The first time it was nearly broken was the proposal to deploy a GPU endpoint,
 which would have made every stranger's curiosity a line on the owner's bill.
 Writing the invariant down is what made that visible before anything was built.
 
+## 10. A figure that does not say which direction is good will be read backwards
+
+The detection-limit page plots tumour burden over time. Falling is improvement,
+rising is relapse. Nothing in the figure said so, and the first person to open
+it read the rising limb as the tumour disappearing — and then asked, reasonably,
+why a lower dose made it disappear sooner.
+
+The reading was exactly inverted, and the question that followed was the right
+question about the wrong picture. Lower dose means a shallower nadir, which
+means less ground to recover, which means the tumour is back at full size
+*earlier*: interval 15 at dose 4.0 against interval 18 at dose 6.5, for the same
+tumour. Worse treatment, faster relapse.
+
+The fix was three marks that cost nothing: a `↓ less tumour is better` cue along
+the axis, a shaded band showing where treatment stops, and a line at the
+starting burden labelled so that touching it reads as "all the ground is back".
+
+This repository's own figure rules require that cue whenever the axis label
+leaves the good direction unclear. The rule was written down and then not
+applied, which is the ordinary way rules fail. **A figure is not finished when
+it is correct; it is finished when it cannot be read backwards.**
+
 ---
 
 ## The one-line version

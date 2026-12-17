@@ -54,6 +54,9 @@
     <p>Un tumor amb una reparació del DNA trencada respon molt bé a la quimioteràpia. Però dins
     seu hi pot haver un <b>subclon resistent</b> que ha recuperat la reparació. És una fracció
     petita, i cada cicle de tractament la selecciona.</p>
+    <p><b>Compte amb la direcció:</b> l'eix vertical és <b>quant tumor queda</b>, així que
+    <b>baixar és millorar i pujar és recaure</b>. El tram que puja a la dreta de cada corba
+    no és el tumor desapareixent: és el tumor <b>tornant</b> després d'aturar el tractament.</p>
     <p>El panell de l'esquerra és <b>la veritat</b>: quantes cèl·lules queden de debò.
     El de la dreta és <b>el que veu l'escàner</b>, que no pot distingir res per sota del seu
     llindar. Mou el llindar i mira què passa amb els quatre tumors.</p>
@@ -92,6 +95,7 @@
       <th>Nadir que es veu</th>
       <th>Resposta completa?</th>
       <th>Torna a ser visible</th>
+      <th>Recupera la mida inicial</th>
     </tr></thead>
     <tbody></tbody>
   </table>
@@ -156,6 +160,10 @@ const y = v => {
 
 function eix(svg){
   let s = '';
+  // Fase de tractament: 6 cicles. Despres, nomes observacio.
+  s += `<rect x="${M.e}" y="${M.s}" width="${x(6)-M.e}" height="${H-M.b-M.s}" fill="#3B6EA8" opacity="0.055"/>`;
+  s += `<text x="${(M.e+x(6))/2}" y="${M.s+11}" text-anchor="middle" font-size="10" fill="#7d8fa6">tractament</text>`;
+  s += `<text x="${(x(6)+W-M.d)/2}" y="${M.s+11}" text-anchor="middle" font-size="10" fill="#9a948b">sense tractament</text>`;
   for (let e = -6; e <= 0; e++){
     const yy = y(Math.pow(10, e));
     s += `<line x1="${M.e}" y1="${yy}" x2="${W-M.d}" y2="${yy}" stroke="#eee8df" stroke-width="1"/>`;
@@ -164,6 +172,11 @@ function eix(svg){
   for (let i = 0; i <= N; i += 6){
     s += `<text x="${x(i)}" y="${H-M.b+16}" text-anchor="middle" font-size="10" fill="#9a948b">${i}</text>`;
   }
+  // La mida inicial: tornar aqui vol dir que el tumor ha recuperat tot el terreny.
+  s += `<line x1="${M.e}" y1="${y(1)}" x2="${W-M.d}" y2="${y(1)}" stroke="#b9b2a7" stroke-width="1"/>`;
+  s += `<text x="${W-M.d-2}" y="${y(1)-5}" text-anchor="end" font-size="9.5" fill="#9a948b">mida inicial</text>`;
+  // Quina direccio es bona: sense aixo, una corba que puja sembla una millora.
+  s += `<text transform="translate(13,${(M.s+H-M.b)/2}) rotate(-90)" text-anchor="middle" font-size="10" fill="#6b6b6b">\u2193 menys tumor \u00e9s millor</text>`;
   s += `<line x1="${M.e}" y1="${H-M.b}" x2="${W-M.d}" y2="${H-M.b}" stroke="#cfc8bd" stroke-width="1"/>`;
   s += `<text x="${(M.e+W-M.d)/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="#6b6b6b">interval (6 cicles, després observació)</text>`;
   return s;
@@ -199,15 +212,17 @@ function dibuixa(){
   const files = dades.map((c, i) => {
     const nadir = Math.min(...c);
     const iNadir = c.indexOf(nadir);
-    let visible = '—';
+    let visible = '—', plena = 'encara no';
     for (let k = iNadir; k < c.length; k++){ if (c[k] >= llindar){ visible = 'interval ' + k; break; } }
+    for (let k = iNadir; k < c.length; k++){ if (c[k] >= 0.999){ plena = 'interval ' + k; break; } }
     const amagat = nadir < llindar;
     return `<tr>
       <td>${FRACCIONS[i].toExponential(0)}</td>
       <td>${nadir.toExponential(2)}</td>
       <td>${Math.max(nadir, llindar).toExponential(2)}</td>
       <td><span class="pastilla ${amagat?'si':'no'}">${amagat?'sí, indistingible':'no, encara es veu'}</span></td>
-      <td>${visible}</td></tr>`;
+      <td>${visible}</td>
+      <td>${plena}</td></tr>`;
   });
   document.querySelector('#taula tbody').innerHTML = files.join('');
 
@@ -224,7 +239,9 @@ function dibuixa(){
     text = `<b>Això és el que s'ha d'entendre.</b> ${amagats} dels 4 tumors toquen fons per sota del
       llindar, i a la dreta es llegeixen <b>exactament igual</b>: la mateixa resposta completa.
       Però tornen a ser visibles amb ${rang} intervals de diferència. La informació que els separa
-      <b>existeix, és determinista, i no es pot mesurar</b>. No falten dades: falta resolució.`;
+      <b>existeix, és determinista, i no es pot mesurar</b>. No falten dades: falta resolució.
+      I recorda que el tram que puja és el tumor recuperant terreny: com més avall arriba la
+      corba, <b>més tarda</b> a tornar.`;
   } else if (amagats === 0){
     text = `<b>Amb aquest llindar es veu tot.</b> Els quatre tumors es distingeixen al panell de la
       dreta, i la profunditat de la resposta sí que diu quant durarà. Baixa el llindar — és a dir,
