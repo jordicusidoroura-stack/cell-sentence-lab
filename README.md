@@ -31,6 +31,7 @@ in five steps, and each notebook is a step in it.
 | 5 | It is an information problem, not a data problem | 4x the data buys 4.6 points; one measurement buys 19 | 12 |
 | 6 | Much of what a drug does to a cell is the generic cost of handling it, and chemistry predicts that part and not the specific one | chemistry tracks toll magnitude at r = 0.99 and target response at r = 0.00 | 13 |
 | 7 | Where the mechanism is known, the same lessons fall out of it rather than out of a model's failure | the selectivity metric reverses the best dose; a synergy score peaks in the cell being spared; the nadir is informative and unmeasurable | 14 |
+| 8 | A treatment's limit is a ceiling, not a price, and a maintenance agent is worth what its mechanism is worth | a budget alone drives dose to the maximum; PARP maintenance moves relapse by two periods against a clone that enters at 1 in 10,000 and is 99.9% of the tumour by the end of induction | 15 |
 
 The conclusion that follows is a research question rather than a result:
 **what is the smallest measurement of a particular system that replaces a large
@@ -65,7 +66,7 @@ run. Full criteria and the state of the published evidence are in
 | H9 | The model knows when it does not know | 10 | laptop | **measured here: conditional** |
 
 **Notebooks with results** (all run, all reproducible on a laptop): 01, 02,
-05, 10, 11, 12, 13, 14. These carry the argument in section 0.
+05, 10, 11, 12, 13, 14, 15. These carry the argument in section 0.
 
 Every notebook ends with a **"Reading this notebook's output"** section: what
 counts as working, what counts as broken, and what the result does not license
@@ -380,6 +381,54 @@ prompted here, is **not invariant to SMILES canonicalization** — and a
 representation that changes when the spelling changes is not a representation
 of a molecule. For scaffold-split generalization, that is a negative answer, and
 negative answers of this kind are cheap to get and rarely reported.
+
+
+### 4.7 Cross-resistance is a consequence, not an assumption
+
+Notebook 15 adds the three things notebook 14 left out, each one pointed out by
+a reader: an acute ceiling on dose, a cumulative exposure budget, and a second
+agent for after induction.
+
+The first result is negative and clears the ground. **A budget cannot bound
+dose intensity.** Kill is exponential in dose and a budget is linear, so under
+a budget alone the optimum runs to the highest dose payable even once: 24 units
+for 2 cycles beats 4 units for 12 by seven orders of magnitude in nadir. What
+bounds the dose is that a single administration above the tolerated dose is not
+given at all. A ceiling, not a price.
+
+The second result is the one worth having. Resistance in this model is
+restored homologous recombination — and HR is exactly what a PARP inhibitor's
+lesions require. So the revertant clone resists both drugs **for one reason**,
+and nothing in the code grants it:
+
+| regimen | sensitive clone | revertant clone |
+|---|---|---|
+| observation | 1.900 | 1.900 |
+| platinum, dose 6.5 | 0.117 | 1.394 |
+| PARP inhibitor alone | 0.585 | **1.763** |
+
+Net growth per period. The PARP inhibitor takes the sensitive clone from 1.900
+to 0.585 and the revertant from 1.900 to 1.763, which is no control at all.
+Maintenance moves relapse from period 15 to period 17.
+
+And induction is what made it so. The revertant clone enters at **1 in 10,000**
+and is **99.9% of the tumour** by the time the budget runs out. Induction did
+not create resistance; it selected it, almost perfectly. By the time
+maintenance starts, the disease it is asked to hold is the disease it cannot
+hold.
+
+An agent whose mechanism never routes through HR is not subject to any of this
+— weaker per period than platinum, and yet the tumour does not return to
+detectability within the horizon, because reversion buys the clone nothing
+against it.
+
+**What this does not say.** It is not an argument against maintenance therapy,
+which is standard of care in several settings on randomised evidence, and the
+notebook's own third result agrees with that. It assumes the revertant clone
+already exists; when residual disease is still HR-deficient, a PARP inhibitor
+is working on a clone it can kill, and the model never simulates that case. The
+argument is narrower and mechanical: **match the maintenance mechanism to what
+survived induction.**
 
 
 ## 5. Errors found, and predictions that failed

@@ -212,6 +212,28 @@ all bottom out at exactly 5.489e-4. Only raising the dose until that product
 drops below 1 changes the outcome. A reader who could not follow the time axis
 surfaced a mechanism the author had not looked at.
 
+## 12. An abstract placeholder deceives the novice and loses the expert
+
+Asked whether the second agent in notebook 15 should be a generic "something
+that maintains" or specifically a PARP inhibitor, the reader who had found the
+previous three design faults chose the specific one, and gave the reason:
+*a model that abstract becomes unreal — someone without judgement is misled by
+it, and someone with judgement says it is a lie.*
+
+That is the better instinct, and the reason is mechanical rather than
+aesthetic. A generic agent has free parameters and will behave however the
+argument needs. A named one inherits constraints from the mechanism already in
+the model, and those constraints can contradict you.
+
+They did. Modelled honestly, the PARP inhibitor cannot control the resistant
+clone, because resistance here *is* restored homologous recombination and HR
+is what the drug's lesions require. Cross-resistance appeared without being
+coded, and the notebook's conclusion became narrower and more useful than the
+one a placeholder would have allowed.
+
+**A placeholder can only confirm you.** Naming the thing is what lets the model
+disagree.
+
 ---
 
 ## The one-line version
