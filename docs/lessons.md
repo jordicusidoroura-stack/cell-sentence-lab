@@ -365,3 +365,31 @@ And the dose at which the window peaks runs from 0.20 to 44.25, a factor of
 qualitative claims hold four times in five and whose quantitative claims span
 two orders of magnitude is a teaching device, and saying so is the only honest
 use of it. *(The sweep that should have been run before the word "survives".)*
+
+## 20. A single curve is a claim that the parameters are known
+
+Both interactive pages drew one curve from `vHr:8, vAlt:2, km:4, lethal:2`.
+That set's IC50 ratio is 4.09, outside the 18–28-fold Hunter measures: **the
+pages were drawing with parameters the published data reject**, and they had
+been doing so since before there were any published values to check against.
+
+Nothing in the drawing said so. A line on a chart carries no error bar by
+default, and the reader supplies the confidence the line does not earn. So the
+pages now draw the envelope of all 1135 parameter sets the anchors allow, with
+the median as the line and the rejected set kept as a thin dashed curve so the
+difference is visible rather than described.
+
+The useful part was choosing what "unreliable" means, per page, as something
+computed rather than shaded by eye:
+
+- On the regimen page: the first period where the feasible region contains both
+  an extinguished tumour and one above its starting size. The model there
+  cannot distinguish cure from progression, and depending on the controls that
+  happens as early as period 1.
+- On the detection page: the first period where the region spans the detection
+  threshold — the model cannot say whether the scan would show anything, which
+  is that page's whole question. It is period 1 for most settings.
+
+Two different limits, both earlier than the horizon the pages already drew as
+unknown ground. The limit that was drawn was not the one that bites. *(The
+pages, after the sweep in lesson 19.)*
