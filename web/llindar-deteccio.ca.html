@@ -57,6 +57,11 @@
     <p><b>Compte amb la direcció:</b> l'eix vertical és <b>quant tumor queda</b>, així que
     <b>baixar és millorar i pujar és recaure</b>. El tram que puja a la dreta de cada corba
     no és el tumor desapareixent: és el tumor <b>tornant</b> després d'aturar el tractament.</p>
+    <p><b>Per què totes acaben a la mateixa línia de dalt?</b> Això <b>no és biologia</b>: el
+    model no deixa que la càrrega passi d'1,0, i per tant tot el que rebrota s'hi encalla.
+    Sense aquest sostre, al període 24 les quatre corbes estarien a 77, 765, 7.648 i 76.479
+    vegades la mida inicial — separades i sense creuar-se mai. El sostre fa que quatre
+    desenllaços ben diferents semblin el mateix.</p>
     <p><b>Per què cap corba no arriba mai a zero?</b> Perquè aquest model tracta el tumor com
     una quantitat contínua: cada cicle el multiplica per una fracció, i una fracció d'una
     fracció mai no és zero. El que marca el final de debò és la línia de <b>1 cèl·lula</b>:
@@ -117,6 +122,8 @@
     sobre el món. El que s'aprèn són les <b>formes</b>. No prediu res sobre cap persona, cap
     tumor ni cap tractament, i no és informació clínica.
     Els períodes són passos del model, no setmanes ni mesos.
+    <b>El sostre d'1,0 és una decisió meva</b> per mantenir el gràfic llegible, no una
+    capacitat de càrrega mesurada: fa convergir corbes que en realitat divergeixen.
     <b>El model no sap extingir-se:</b> multiplica per fraccions indefinidament i pot arribar a
     valors com 10⁻¹¹⁰, que no volen dir res — menys d'una cèl·lula ja és cap. La línia d'1
     cèl·lula hi és per veure on acaba el que té sentit, i suposa 10⁹ cèl·lules a la càrrega
@@ -192,7 +199,7 @@ function eix(svg){
   }
   // La mida inicial: tornar aqui vol dir que el tumor ha recuperat tot el terreny.
   s += `<line x1="${M.e}" y1="${y(1)}" x2="${W-M.d}" y2="${y(1)}" stroke="#b9b2a7" stroke-width="1"/>`;
-  s += `<text x="${W-M.d-2}" y="${y(1)-5}" text-anchor="end" font-size="9.5" fill="#9a948b">mida inicial</text>`;
+  s += `<text x="${W-M.d-2}" y="${y(1)-5}" text-anchor="end" font-size="9.5" fill="#9a948b">mida inicial \u00b7 sostre del model</text>`;
   // Quina direccio es bona: sense aixo, una corba que puja sembla una millora.
   s += `<text transform="translate(13,${(M.s+H-M.b)/2}) rotate(-90)" text-anchor="middle" font-size="10" fill="#6b6b6b">\u2193 menys tumor \u00e9s millor</text>`;
   // Una sola cellula: per sota d'aixo el tumor s'ha acabat de debo.
