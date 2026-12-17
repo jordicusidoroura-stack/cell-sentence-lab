@@ -138,6 +138,10 @@ ANCHORS = (
         "Evans et al. 2021, Br J Cancer 124(9):1524-1532", "10.1038/s41416-020-01164-1",
         False,
         "664 women with stage I-III breast cancer and a germline BRCA2 mutation. "
+        "Crossref lists a correction to this paper (10.1038/s41416-022-02130-9, "
+        "January 2023) that could not be opened from here, so the hazard ratio "
+        "above is as the original reports it and has not been checked against "
+        "the correction. It is not used, so nothing here depends on it. "
         "Clinical outcome by treatment, not a cell-level quantity: nothing in "
         "this model produces a hazard ratio, and nothing in that paper constrains "
         "a repair capacity. Read and recorded so the file says why it was not used.",
