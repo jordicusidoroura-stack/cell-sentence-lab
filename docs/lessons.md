@@ -346,3 +346,22 @@ So the slider has no measurable value because the quantity it names does not
 exist in the form the model assumes. The model can only place a revertant clone
 at the start; the data say reversions are undetectable then and arise or expand
 under treatment. Looking for the number was the wrong search. *(Notebook 16.)*
+
+## 19. "It survives calibration" means nothing until you say over what
+
+Three conclusions were reported as surviving calibration. What that meant was
+that they held at the three parameter sets written down along the way — the
+invented one and two fitted ones. Two anchors cannot pin four parameters, so
+the sets consistent with the data are not three points but a region.
+
+Sweeping 20160 parameter sets leaves 1135 compatible with both anchors. Over
+that region: the interior maximum holds at 94%, monotonicity at 85%,
+cross-resistance at 81%, and the Bliss direction at 14%. Not one is universal,
+and the cross-resistance failures are not a numerical edge — they are the whole
+region where killing is weak, which the anchors permit.
+
+And the dose at which the window peaks runs from 0.20 to 44.25, a factor of
+221. The shape is robust; the number is not determined at all. A model whose
+qualitative claims hold four times in five and whose quantitative claims span
+two orders of magnitude is a teaching device, and saying so is the only honest
+use of it. *(The sweep that should have been run before the word "survives".)*

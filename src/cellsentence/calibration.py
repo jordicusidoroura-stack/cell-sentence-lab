@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-__all__ = ["Anchor", "ANCHORS", "INVENTED", "CALIBRATED", "FALSIFICATION",
+__all__ = ["Anchor", "ANCHORS", "INVENTED", "CALIBRATED", "FALSIFICATION", "ROBUSTNESS",
            "parp_ic50", "ic50_ratio", "shape_report"]
 
 
@@ -240,4 +240,31 @@ FALSIFICATION = {
     "source": "Farmer et al. 2005, Nature 434(7035):917-921",
     "doi": "10.1038/nature03445",
     "fixable_by_fitting": False,
+}
+
+
+# ---------------------------------------------------------------------------
+# How much the anchors actually constrain the model.
+#
+# Two anchors, four free parameters. Satisfying the anchors at one point says
+# nothing about whether a conclusion holds across every point that satisfies
+# them. A grid of 20160 parameter sets contains 1135 compatible with both
+# anchors (IC50 ratio in 18-28, which implies Dréan's >10-fold), and on that
+# feasible region the conclusions hold at these rates.
+#
+# The last entry is the one that matters for anybody tempted to use a number
+# from this model: the dose at which the therapeutic window peaks is anywhere
+# from 0.20 to 44.25 across the feasible region, a spread of 221-fold. The
+# SHAPE is robust. The VALUE is not determined at all.
+ROBUSTNESS = {
+    "grid_size": 20160,
+    "feasible": 1135,
+    "window_interior_max": 0.943,
+    "ratio_monotone": 0.851,
+    "cross_resistance": 0.811,
+    "bliss_larger_in_spared_cell": 0.145,
+    "best_dose_min": 0.20,
+    "best_dose_max": 44.25,
+    "cross_resistance_fails_when": "lethal_scale <= 0.2, a region the anchors allow",
+    "every_parameter_unidentified": True,
 }

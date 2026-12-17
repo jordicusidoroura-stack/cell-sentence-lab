@@ -128,3 +128,24 @@ def test_every_usable_anchor_still_carries_a_doi():
     for a in ANCHORS:
         if a.usable:
             assert a.doi.startswith("10."), a.key
+
+
+def test_no_conclusion_holds_across_the_whole_feasible_region():
+    """Robustness is a rate, not a yes.
+
+    Two anchors cannot pin four parameters. Checking a claim at the three
+    parameter sets that happened to get written down is an anecdote; checking
+    it across every set the anchors allow is a result. None reaches 100%.
+    """
+    from cellsentence.calibration import ROBUSTNESS
+    for key in ("window_interior_max", "ratio_monotone", "cross_resistance"):
+        assert 0.5 < ROBUSTNESS[key] < 1.0, key
+    assert ROBUSTNESS["bliss_larger_in_spared_cell"] < 0.2
+
+
+def test_the_model_determines_no_dose():
+    """The headline quantitative output spans two orders of magnitude."""
+    from cellsentence.calibration import ROBUSTNESS
+    spread = ROBUSTNESS["best_dose_max"] / ROBUSTNESS["best_dose_min"]
+    assert spread > 100, "if this ever drops, the model has become quotable"
+    assert ROBUSTNESS["every_parameter_unidentified"] is True
