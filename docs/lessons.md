@@ -498,3 +498,35 @@ than it had. This one is about a *variable name* doing it, which is harder to
 notice because names are not where anyone looks for overclaiming. *(Found by a
 reader running notebook 16 in Colab and asking why a number labelled
 "calibrated" sat outside the published range.)*
+
+## 25. Sweeping a parameter is not the same as sweeping the right parameter
+
+Notebook 14 varied `recovery` across three values and said so plainly: the
+plateau "depends on a recovery rate this model does not know". Honest, and it
+looked like uncertainty had been handled.
+
+It had not. Across its plausible range, `recovery` moves the healthy-tissue
+deficit by about **13 percentage points**. The repair parameters, which the
+same cell held fixed, move it by **88** — seven times as much, and they are the
+ones nobody measured. Meanwhile the cell reported the tumour kill as a single
+figure, 6.6 orders of magnitude, when across the compatible region at the same
+dose it runs from 2.5 orders to complete extinction: about two thirds of the
+compatible sets wipe the tumour out and about a fifth do worse than the figure
+printed.
+
+The parameters it held fixed were the invented set, whose IC50 ratio of 4.09
+both anchors reject.
+
+So a sweep is not evidence that uncertainty was taken seriously. It is evidence
+about the one axis swept, and it can make a notebook *feel* careful while the
+larger uncertainty sits in the parameters that were not varied. The check that
+catches it costs one line: compare the span the sweep produces against the span
+the unswept parameters produce, and print the ratio. *(Found by a reader running
+notebook 14 in Colab and pasting its output.)*
+
+**And a near-miss worth recording.** Measuring that span, the tumour appeared to
+vary by 300 orders of magnitude. That was the 1e-300 floating-point floor, not a
+result — the same underflow caught in lesson 20, found again one step from being
+written down as a finding. With the physical floor of one cell the honest answer
+is 2.5 orders to extinction. A lesson learned does not stop the error recurring;
+only the floor in the code does.
