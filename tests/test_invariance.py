@@ -142,3 +142,91 @@ def test_same_molecule_is_taken_from_rdkit_not_from_the_table():
     for res in r.results:
         assert res.same_molecule == (inchikey(res.pair.smiles_a)
                                      == inchikey(res.pair.smiles_b))
+
+
+# --- the positive control: models that read the graph ----------------------
+
+def test_graph_models_pass_the_battery():
+    """Until now the battery had only ever failed things.
+
+    A test that has only failed is not obviously a test: it could be failing
+    everything. These two pass, for reasons that can be stated before running
+    them rather than discovered afterwards.
+    """
+    pytest.importorskip("rdkit")
+    from cellsentence.graph import fingerprint_reader, gnn_reader
+
+    for model in (fingerprint_reader, gnn_reader):
+        r = run_battery(model, context=CONTEXT)
+        assert r.is_invariant, model.__name__
+        assert r.discriminates, model.__name__
+        assert r.usable_downstream, model.__name__
+        assert not r.reads_characters, model.__name__
+        assert r.verdict.startswith("PASSES"), model.__name__
+
+
+@pytest.mark.parametrize("smiles", [
+    "Cc1[nH]c2ccccc2c1CCNCc1ccc(/C=C/C(=O)NO)cc1",
+    "O=C(CCCCCCC(=O)Nc1ccccc1)NO",
+    "CC(=O)Oc1ccccc1C(=O)O",
+])
+def test_graph_models_give_one_answer_for_one_molecule(smiles):
+    """Across many valid spellings, the ranking must not move at all."""
+    pytest.importorskip("rdkit")
+    from rdkit import Chem, RDLogger
+
+    from cellsentence.graph import fingerprint_reader, gnn_reader
+
+    RDLogger.DisableLog("rdApp.*")
+    mol = Chem.MolFromSmiles(smiles)
+    spellings = [Chem.MolToSmiles(mol, canonical=False, doRandom=True)
+                 for _ in range(40)]
+    for model in (fingerprint_reader, gnn_reader):
+        ref = list(model(build_prompt(name=None, smiles=smiles,
+                                      concentration="0.5", context=CONTEXT)))
+        for s in spellings:
+            got = list(model(build_prompt(name=None, smiles=s,
+                                          concentration="0.5", context=CONTEXT)))
+            assert got == ref, f"{model.__name__} moved on a rewrite"
+
+
+def test_the_sum_readout_is_invariant_despite_float_addition():
+    """Permuting atoms changes the order of a sum, and floats are not associative.
+
+    The embedding does move, by about 1e-14. The ranking built from it does
+    not. This pins both halves: if the embedding ever becomes bit-identical the
+    first assertion fails and tells us the test stopped being meaningful, and
+    if the ranking ever moves the second catches it.
+    """
+    pytest.importorskip("rdkit")
+    import numpy as np
+    from rdkit import Chem, RDLogger
+
+    from cellsentence.graph import gnn_reader, graph_of, readout
+
+    RDLogger.DisableLog("rdApp.*")
+    smiles = "Cc1[nH]c2ccccc2c1CCNCc1ccc(/C=C/C(=O)NO)cc1"
+    mol = Chem.MolFromSmiles(smiles)
+    base = readout(*graph_of(smiles))
+    moved = False
+    for _ in range(20):
+        alt = Chem.MolToSmiles(mol, canonical=False, doRandom=True)
+        emb = readout(*graph_of(alt))
+        drift = float(np.max(np.abs(emb - base)))
+        assert drift < 1e-9, "the readout is not invariant at all"
+        moved = moved or drift > 0.0
+    assert moved, "no float drift seen; this test is no longer checking anything"
+
+
+def test_a_model_can_pass_and_still_know_nothing():
+    """The battery's pass is necessary, not sufficient, and this proves it.
+
+    gnn_reader has random weights and has never been trained on anything. It
+    passes every probe. Anyone reading a PASSES verdict as "this model is good"
+    is reading it wrong.
+    """
+    pytest.importorskip("rdkit")
+    from cellsentence.graph import gnn_reader
+
+    assert run_battery(gnn_reader, context=CONTEXT).usable_downstream
+    assert "trained" in __import__("cellsentence.graph", fromlist=["x"]).__doc__

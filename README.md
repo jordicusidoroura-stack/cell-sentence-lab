@@ -68,6 +68,18 @@ Three reference models in `src/cellsentence/mocks.py` produce exactly those
 three outcomes, and the test suite requires the battery to tell them apart. A
 battery that cannot fail is not measuring anything.
 
+And a battery that has only ever failed things is not obviously a battery
+either, so `src/cellsentence/graph.py` holds two **positive controls** whose
+invariance can be argued for before running them: a Morgan fingerprint computed
+from the parsed graph, and message passing with a sum over atoms. Both give
+byte-identical rankings across 40 rewrites of each molecule and pass every
+probe (notebook 18).
+
+The message-passing control has **random weights and has never been trained on
+anything**. It knows nothing and it passes completely. That is what the
+battery's verdict is worth: it tests whether a model has a molecular
+representation, which is necessary and nothing more.
+
 ---
 
 ## Layout
@@ -79,6 +91,7 @@ src/cellsentence/
   cellgemma.py    the runner, the ablation arms, the graded SMILES series
   invariance.py   the battery
   mocks.py        three reference models, so the battery can fail
+  graph.py        two graph-reading controls, so it can also pass
   baselines.py    what to beat before claiming the model learned anything
   evaluate.py     metrics.py  splits.py  toy.py
 
@@ -90,6 +103,7 @@ notebooks/
   04b structure versus pharmacology│ and the weights
   06  dose   07 context   08 retrieval   09 decoder bottleneck ┘
   17  the invariance battery  ← runs on a CPU, no model needed
+  18  the positive control: two models that read the graph
 ```
 
 Every notebook ends with a section called **Reading this notebook's output**,

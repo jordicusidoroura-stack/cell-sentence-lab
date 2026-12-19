@@ -15,3 +15,7 @@ venv/
 *.parquet
 data/
 checkpoints/
+
+dist/
+colab/
+*.whl

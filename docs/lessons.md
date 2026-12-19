@@ -530,3 +530,42 @@ result — the same underflow caught in lesson 20, found again one step from bei
 written down as a finding. With the physical floor of one cell the honest answer
 is 2.5 orders to extinction. A lesson learned does not stop the error recurring;
 only the floor in the code does.
+
+## 26. A test that has only ever failed is not obviously a test
+
+The invariance battery had been used three times and had failed three things:
+CellGemma, and two of the three synthetic references built to be failed. The
+one that passed was written by the same hand as the battery, which proves
+nothing — a battery and its mock can share a mistake.
+
+So "CellGemma fails the battery" was still compatible with "the battery fails
+everything", and nothing distinguished the two.
+
+The fix is a **positive control that is not constructed to pass**: a model
+whose invariance you can argue for before running it. Two of them, with the
+invariance in different places — a Morgan fingerprint computed from the parsed
+graph (in the *features*), and message passing with a sum over atoms (in the
+*architecture*). Permuting atoms permutes hidden states, and a sum does not
+care about order. Both give byte-identical rankings across 40 rewrites of each
+molecule, and both pass every probe.
+
+**And the control exposed two things worth more than the pass.**
+
+The message-passing embedding is not bit-identical across spellings: it drifts
+by about 1e-14, because floating-point addition is not associative and
+permuting the atoms permutes the summands. The ranking is unaffected. That is
+the difference between invariant *in exact arithmetic* and invariant *as
+computed*, and a test now pins both halves — including an assertion that the
+drift is still non-zero, so that if it ever vanishes we learn the test stopped
+checking anything.
+
+And the floor for these models is **1.000**, because they ignore the prompt's
+text and parse the concentration as a number. `discriminates` then only
+requires "not exactly identical", which is a weak bar. The noise floor is
+informative for a stochastic model and degenerate for a deterministic one —
+a limitation of the design that only a passing model could have revealed.
+
+**What the pass does not mean.** The message-passing model has random weights
+and has never been trained on anything. It knows nothing and it passes
+completely. The battery tests whether a model has a molecular representation:
+necessary, and nothing more. *(Notebook 18.)*
