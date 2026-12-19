@@ -599,3 +599,34 @@ reader. Only the rewrite can. That is the strongest argument for the invariance
 probe being the one that decides, and it arrived as a measurement rather than
 an argument — from a reader pasting notebook output and asking why a column
 looked odd. *(Notebooks 17 and 18.)*
+
+## 28. A caveat belongs where the verdict is, not in the lessons file
+
+Lesson 26 recorded that the noise floor is degenerate for a deterministic
+model: it ignores the prompt's text, answers the floor pair identically, and
+the floor comes back at 1.000. `discriminates` then only requires "not exactly
+identical", which is a bar almost anything clears.
+
+That was written down and the report did not show it. A reader looking at a
+`PASSES` verdict saw `discriminates: True` and nothing to say the bar had
+collapsed. Recording a limitation in a file nobody reads while the output keeps
+printing a clean verdict is not honesty; it is honesty filed where it does no
+work.
+
+The report now prints the caveat under the verdict whenever the floor comes
+back at 1.000, names the score of the nearest non-identical pair, and says what
+to read instead — the *order* of the discrimination scores against chemical
+similarity, which is what lesson 27 showed actually separates the models.
+
+**And the number it prints is the useful one.** For the message-passing
+control that pair scores **0.896**: panobinostat against its carboxylic acid.
+Structurally they are close, Tanimoto 0.827, and the model is right to say so.
+Pharmacologically one inhibits the enzyme and the other cannot, because the
+hydroxamic acid that chelates the zinc is gone.
+
+So the positive control passes the battery and would still call a dead compound
+nearly identical to an active one. That is the clearest statement of what the
+battery is worth: it asks whether a model reads molecules, and reading
+molecules correctly is not the same as being right about what they do.
+*(Found by a reader asking "is it right now?" of an output that was right and
+incomplete.)*

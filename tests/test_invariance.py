@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import pytest
 
-from cellsentence.invariance import (
+from cellsentence.invariance import (  # noqa: F401
+    format_report,
     PAIRS, BatteryReport, PairResult, build_prompt, character_ngrams,
     inchikey, jaccard, ngram_overlap, run_battery, tanimoto, validate_pairs,
 )
@@ -279,3 +280,36 @@ def test_discrimination_order_cannot_separate_text_from_chemistry_here():
     assert order_corr(gnn_reader) > 0.7
     assert not run_battery(character_reader, context=CONTEXT).is_invariant
     assert run_battery(gnn_reader, context=CONTEXT).is_invariant
+
+
+def test_a_degenerate_floor_is_flagged_in_the_report():
+    """A verdict that rests on a weak bar must say so where the verdict is.
+
+    A model that ignores the prompt's text answers the floor pair identically,
+    so the floor is 1.0 and `discriminates` collapses to "not exactly
+    identical". That caveat belongs next to the verdict, not only in the
+    lessons file where nobody reading output will see it.
+    """
+    pytest.importorskip("rdkit")
+    from cellsentence.graph import gnn_reader
+
+    r = run_battery(gnn_reader, context=CONTEXT)
+    assert r.floor_is_degenerate
+    assert r.discriminates
+    assert 0.0 < r.closest_different_pair < 1.0
+    assert "CAVEAT" in format_report(r)
+    assert f"{r.closest_different_pair:.3f}" in format_report(r)
+
+
+def test_a_real_floor_is_not_flagged():
+    """With a model that does react to the text, the floor is a real scale."""
+    pytest.importorskip("rdkit")
+
+    def twitchy(prompt, n=200):
+        # Reacts to the whole prompt, text included, as CellGemma did.
+        return character_reader(prompt + prompt.count("0") * " ", n)
+
+    r = run_battery(twitchy, context=CONTEXT)
+    if r.floor < 1.0:
+        assert not r.floor_is_degenerate
+        assert "CAVEAT" not in format_report(r)

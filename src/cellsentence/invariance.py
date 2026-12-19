@@ -298,9 +298,42 @@ class BatteryReport:
         """Different molecules answered differently.
 
         Without this, a model that returns one fixed answer passes invariance.
+
+        Read this together with :attr:`floor_is_degenerate`. The bar is the
+        floor, and a model that ignores the prompt's text has a floor of 1.0,
+        which turns this into "not exactly identical" -- a bar almost anything
+        clears.
         """
         scores = self.discrimination_scores
         return bool(scores) and max(scores) < self.floor
+
+    @property
+    def floor_is_degenerate(self) -> bool:
+        """Did the floor pair come back perfect, leaving no scale?
+
+        The floor exists to give every other score something to be read
+        against. A deterministic model that parses the concentration as a
+        number rather than as text answers the floor pair identically, so the
+        floor is 1.0 and there is no scale left: `discriminates` collapses to
+        "not exactly identical".
+
+        That is not a failure, and it is what a graph model should do. It means
+        the discrimination half of the verdict carries little weight for this
+        model, and what to read instead is how the discrimination scores are
+        *ordered* against chemical similarity.
+        """
+        return bool(self.of("floor")) and self.floor >= 1.0
+
+    @property
+    def closest_different_pair(self) -> float:
+        """The highest score given to two molecules that are not the same.
+
+        With a degenerate floor this is the number to look at rather than the
+        boolean: how near a model puts its nearest non-identical pair says more
+        than whether it cleared 1.0.
+        """
+        scores = self.discrimination_scores
+        return max(scores) if scores else float("nan")
 
     @property
     def reads_characters(self) -> bool:
@@ -414,6 +447,17 @@ def format_report(report: BatteryReport) -> str:
         "",
         f"VERDICT: {report.verdict}",
     ]
+    if report.floor_is_degenerate:
+        out += [
+            "",
+            "CAVEAT: the floor pair came back at 1.000, so there is no scale.",
+            "  This model ignores the prompt's text, which is what a graph model",
+            "  should do -- but it means 'discriminates' only required 'not exactly",
+            f"  identical'. Its nearest non-identical pair scored "
+            f"{report.closest_different_pair:.3f}.",
+            "  Read the ORDER of the discrimination scores against chemistry, not",
+            "  the boolean.",
+        ]
     for note in report.notes:
         out.append(f"note: {note}")
     return "\n".join(out)
