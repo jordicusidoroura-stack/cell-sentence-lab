@@ -569,3 +569,33 @@ a limitation of the design that only a passing model could have revealed.
 and has never been trained on anything. It knows nothing and it passes
 completely. The battery tests whether a model has a molecular representation:
 necessary, and nothing more. *(Notebook 18.)*
+
+## 27. The weakest model that passes should be named for how weak it is
+
+The battery's three synthetic references were called `molecule_reader`,
+`character_reader` and `constant_model`. The first hashes an InChIKey: the same
+compound always gives the same answer, two different compounds give unrelated
+answers. It passes the battery correctly.
+
+But measured against Morgan similarity over the pairs it is given, it scores
+**r = −0.10**. It orders them *backwards*: the acid analogue, which is the
+chemically nearest neighbour at Tanimoto 0.827, gets the lowest score of the
+three. A hash of one InChIKey says nothing about a hash of another, so between
+different molecules its output is noise.
+
+It recognizes the passport, not the face. And `molecule_reader` said otherwise.
+It is now `identity_reader`, with a test asserting the old name never returns
+and another asserting it must *not* rank the chemically nearest pair highest —
+because if it ever does, it has quietly become a chemistry model and the real
+controls in `graph.py` are redundant.
+
+**The same table says something sharper about the battery's design.**
+`character_reader` scores **r = 0.998** against Morgan similarity on those same
+pairs. Reading characters produces the *right* ordering, for the wrong reason:
+over this pair set text overlap and structural similarity happen to agree.
+
+So the discrimination scores cannot separate a text reader from a chemistry
+reader. Only the rewrite can. That is the strongest argument for the invariance
+probe being the one that decides, and it arrived as a measurement rather than
+an argument — from a reader pasting notebook output and asking why a column
+looked odd. *(Notebooks 17 and 18.)*

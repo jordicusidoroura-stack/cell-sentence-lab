@@ -60,7 +60,7 @@ different molecules get different answers, and the verdict needs both:
 
 | | invariant | discriminates | verdict |
 |---|---|---|---|
-| reads molecules | ✓ | ✓ | passes |
+| reads identity | ✓ | ✓ | passes |
 | reads characters | ✗ | ✓ | reads characters |
 | says one thing | ✓ | ✗ | insensitive to everything |
 

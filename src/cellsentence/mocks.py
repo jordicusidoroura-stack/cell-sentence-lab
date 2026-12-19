@@ -3,10 +3,14 @@
 A test battery you cannot fail is not measuring anything. These stand in for
 the three outcomes it has to be able to tell apart:
 
-``molecule_reader``
-    Answers from the molecule's identity. Writing the same compound a
-    different way changes nothing. This is what a model with a chemical
-    representation would do, and the battery must pass it.
+``identity_reader``
+    Answers from the molecule's identity: writing the same compound a
+    different way changes nothing. It is the *weakest* thing that should pass,
+    and its name says identity rather than chemistry on purpose. It hashes the
+    InChIKey, so two different molecules get unrelated answers however close
+    they are chemically — it recognizes the passport, not the face. Measured
+    against Morgan similarity over the pairs here it scores r = -0.10: it
+    orders them backwards. A model that reads *chemistry* is in ``graph``.
 
 ``character_reader``
     Answers from the characters of the SMILES string. Two spellings of one
@@ -31,7 +35,7 @@ from collections.abc import Sequence
 
 from .invariance import character_ngrams, inchikey
 
-__all__ = ["GENES", "molecule_reader", "character_reader", "constant_model"]
+__all__ = ["GENES", "identity_reader", "character_reader", "constant_model"]
 
 #: A vocabulary to rank. The names are arbitrary; only their identity matters.
 GENES: tuple[str, ...] = tuple(f"GENE{i:04d}" for i in range(2000))
@@ -57,8 +61,13 @@ def _pick(seed: str, n: int) -> list[str]:
     return out
 
 
-def molecule_reader(prompt: str, n: int = 200) -> Sequence[str]:
+def identity_reader(prompt: str, n: int = 200) -> Sequence[str]:
     """Answers from the InChIKey skeleton: the same compound, the same answer.
+
+    Identity only. Chemically close molecules get unrelated answers, because a
+    hash of one InChIKey says nothing about a hash of another. It passes the
+    battery because the battery asks about identity, which is the point: the
+    weakest model that should pass, passing.
 
     Falls back to the raw SMILES if RDKit is unavailable, which would make it
     behave like the character reader. The battery reports that case as a note

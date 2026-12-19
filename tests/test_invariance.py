@@ -12,7 +12,7 @@ from cellsentence.invariance import (
     PAIRS, BatteryReport, PairResult, build_prompt, character_ngrams,
     inchikey, jaccard, ngram_overlap, run_battery, tanimoto, validate_pairs,
 )
-from cellsentence.mocks import character_reader, constant_model, molecule_reader
+from cellsentence.mocks import character_reader, constant_model, identity_reader
 
 CONTEXT = "Control cell: ACTB TUBB GAPDH EEF1A1 MYC"
 
@@ -49,9 +49,9 @@ def test_the_acid_analogue_is_a_different_molecule_that_looks_the_same():
 
 # --- the three outcomes ----------------------------------------------------
 
-def test_a_model_that_reads_molecules_passes():
+def test_a_model_that_reads_identity_passes():
     pytest.importorskip("rdkit")
-    r = run_battery(molecule_reader, context=CONTEXT)
+    r = run_battery(identity_reader, context=CONTEXT)
     assert r.is_invariant
     assert r.discriminates
     assert r.usable_downstream
@@ -91,7 +91,7 @@ def test_the_verdict_is_computed_and_not_stored():
 
 def test_without_a_floor_nothing_is_interpretable():
     pairs = tuple(p for p in PAIRS if p.probe != "floor")
-    r = run_battery(molecule_reader, context=CONTEXT, pairs=pairs)
+    r = run_battery(identity_reader, context=CONTEXT, pairs=pairs)
     import math
     assert math.isnan(r.floor)
     assert any("floor" in n for n in r.notes)
@@ -128,7 +128,7 @@ def test_ngram_overlap_is_about_text_not_molecules():
 
 def test_a_battery_run_records_both_confounds_for_every_pair():
     pytest.importorskip("rdkit")
-    r = run_battery(molecule_reader, context=CONTEXT)
+    r = run_battery(identity_reader, context=CONTEXT)
     assert len(r.results) == len(PAIRS)
     for res in r.results:
         assert isinstance(res, PairResult)
@@ -138,7 +138,7 @@ def test_a_battery_run_records_both_confounds_for_every_pair():
 
 def test_same_molecule_is_taken_from_rdkit_not_from_the_table():
     pytest.importorskip("rdkit")
-    r = run_battery(molecule_reader, context=CONTEXT)
+    r = run_battery(identity_reader, context=CONTEXT)
     for res in r.results:
         assert res.same_molecule == (inchikey(res.pair.smiles_a)
                                      == inchikey(res.pair.smiles_b))
@@ -230,3 +230,52 @@ def test_a_model_can_pass_and_still_know_nothing():
 
     assert run_battery(gnn_reader, context=CONTEXT).usable_downstream
     assert "trained" in __import__("cellsentence.graph", fromlist=["x"]).__doc__
+
+
+def test_the_identity_reader_does_not_read_chemistry_and_is_not_named_as_if_it_did():
+    """It recognizes the passport, not the face, and the name has to say so.
+
+    Hashing an InChIKey gives two different molecules unrelated answers however
+    close they are chemically. Over the pairs here it orders them *backwards*
+    against Morgan similarity. It is the weakest thing that should pass the
+    battery, and calling it a molecule reader invited the opposite reading.
+    """
+    pytest.importorskip("rdkit")
+    import cellsentence.mocks as m
+
+    assert not hasattr(m, "molecule_reader"), (
+        "that name claimed chemistry; this model only knows identity"
+    )
+    r = run_battery(identity_reader, context=CONTEXT)
+    pairs = [(x.tanimoto, x.similarity) for x in r.results
+             if x.probe in ("discrimination", "confound")]
+    nearest_chemically = max(pairs, key=lambda p: p[0])
+    assert nearest_chemically != max(pairs, key=lambda p: p[1]), (
+        "the identity reader must NOT rank the chemically nearest pair highest; "
+        "if it does it has become a chemistry model and graph.py is redundant"
+    )
+
+
+def test_discrimination_order_cannot_separate_text_from_chemistry_here():
+    """Why the invariance probe is the decisive one, measured rather than argued.
+
+    Over this pair set, text overlap and Morgan similarity happen to agree, so
+    the character reader orders the pairs just as well as the graph models do
+    (r ~ 0.998 against Morgan). Nothing in the discrimination scores tells them
+    apart. Only the rewrite does.
+    """
+    pytest.importorskip("rdkit")
+    import numpy as np
+
+    from cellsentence.graph import gnn_reader
+
+    def order_corr(model):
+        r = run_battery(model, context=CONTEXT)
+        sub = [x for x in r.results if x.probe in ("discrimination", "confound")]
+        return float(np.corrcoef([x.tanimoto for x in sub],
+                                 [x.similarity for x in sub])[0, 1])
+
+    assert order_corr(character_reader) > 0.9, "the confound is doing its job"
+    assert order_corr(gnn_reader) > 0.7
+    assert not run_battery(character_reader, context=CONTEXT).is_invariant
+    assert run_battery(gnn_reader, context=CONTEXT).is_invariant
