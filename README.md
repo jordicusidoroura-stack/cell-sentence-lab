@@ -198,7 +198,7 @@ cells — now lives in **`dna-repair-lab`**. The two questions needed different
 evidence and different ways of being wrong, so they are now separate.
 
 They share one file, kept whole in both: **`docs/lessons.md`**, which is where
-the actual output of this project lives. Twenty-three entries, each pointing at
+the actual output of this project lives. Thirty-three entries, each pointing at
 the run that produced it. A sample:
 
 - *The metric decides the answer.* Five separate instances.
