@@ -40,6 +40,20 @@ fixed and known. The test is narrow on purpose.
 
 ---
 
+![Six prompt arms scored against the model's own noise floor; the same molecule rewritten scores below a different molecule](docs/invariance_arms.png)
+
+One CellGemma run on a Colab T4, 4-bit, greedy decoding. Each bar is the
+Jaccard overlap between that arm's predicted gene set and the reference
+prompt's. The blue line is the noise floor, measured on the model itself: the
+same prompt with the concentration written `0.50` instead of `0.5`, a change
+with no chemical meaning.
+
+Read the order, not the correlation. The arm with the highest structural
+identity — the same molecule, same InChIKey, Tanimoto 1.000 — gives the least
+similar output of any arm but one, and lands on the exact score of a different
+drug. Rewriting the molecule moves the answer about ten times further than
+swapping in a completely different cell.
+
 ## The battery
 
 The test above is packaged to run against **any** model, not just this one:
