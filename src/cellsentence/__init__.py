@@ -29,6 +29,7 @@ from . import (  # noqa: F401
 )
 
 __all__ = [
+    "audit",
     "baselines",
     "evaluate",
     "graph",
