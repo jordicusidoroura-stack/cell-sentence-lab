@@ -1,8 +1,26 @@
 cff-version: 1.2.0
 title: cell-sentence-lab
-message: A teaching repository for cell-sentence perturbation models.
+message: >-
+  If you use this software or its invariance battery, please cite it.
+abstract: >-
+  Does a language model, given a cell's gene expression and a drug, predict
+  what the cell does next? This repository measures one such model and finds
+  that it has no molecular representation: rewriting a compound's SMILES
+  string changes the prediction more than asking the same question twice.
+  It packages that measurement as an invariance battery that can be run
+  against any model, with a noise floor and a discrimination probe, so that
+  the battery itself can fail.
 type: software
 authors:
-  - name: cell-sentence-lab contributors
+  - given-names: Jordi
+    family-names: Cusidó Roura
+    orcid: "https://orcid.org/0000-0002-1951-1498"
+    affiliation: Universitat Politècnica de Catalunya · Universitat de Vic
 license: MIT
 repository-code: "https://github.com/jordicusidoroura-stack/cell-sentence-lab"
+keywords:
+  - model evaluation
+  - invariance testing
+  - perturbation response
+  - cheminformatics
+  - large language models
