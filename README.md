@@ -120,6 +120,62 @@ No data is committed, no weights, no keys. A fork costs its owner nothing.
 
 ---
 
+## This test is not new, and that matters
+
+Notation invariance is an established diagnostic for chemical language models,
+and this repository applies it rather than inventing it. Saying so here, before
+the result, is the point:
+
+- **AMORE** — Ganeeva et al. (2025), *Journal of Cheminformatics* 17,
+  [10.1186/s13321-025-01079-0](https://doi.org/10.1186/s13321-025-01079-0).
+  A framework for exactly this, evaluating chemical LMs through their embedding
+  space under SMILES augmentation. Its conclusion: the models tested are not
+  robust to different SMILES representations.
+- **MolRepBench** — a systematic benchmark across nine molecular
+  representations and eight tasks, concluding that LLM chemical reasoning is
+  not representation-invariant.
+- The idea goes back further still: Bjerrum (2017) showed that augmenting with
+  multiple notations does not guarantee identical predictions.
+
+**What is different here.** That literature tests *chemical* language models.
+CellGemma is not one — it is a cell-sentence model, and as far as I can find
+nobody has tested it this way. Two things in the method are also not standard:
+
+1. **A noise floor taken from the model itself.** The battery runs one pair
+   that is semantically identical and differs only in a trailing zero, and
+   reads every other score against it. Without that, 0.026 is "low"; with it,
+   it is a contradiction — the model treated a rewrite of one compound as a
+   bigger change than no change at all.
+2. **A paired discrimination probe,** because a model returning one fixed
+   answer passes any invariance test perfectly.
+
+**And the check is worth running even though the idea is known.** The survey in
+*Molecular notation can act as a shortcut in AI benchmark evaluation* found
+that SMILES preprocessing could not be identified from the article or its
+supplementary information in **71 of 174 studies (40.8%)**.
+
+## Limitations
+
+Stated here rather than in an appendix:
+
+- **One model, one run, one GPU.** A Colab T4 with 4-bit weights, greedy
+  decoding, six pairs of prompts. Nothing here says whether the result holds
+  for other cell-sentence models or other quantizations.
+- **The control cell is synthetic.** The prompts use a generated expression
+  vector, not measured data, because the question is about the model's handling
+  of the compound rather than about accuracy on real cells.
+- **Notebooks 03, 04, 04b, 06 and 07 need a GPU** and have no saved outputs in
+  this repository. `scripts/make_gpu_colab.py` builds one Colab notebook that
+  runs them all on a single model load.
+- **Notebooks 08 and 09 are exercises, not results.** They pose a question,
+  give the protocol, and leave the cell that answers it unwritten. Each says so
+  in its first paragraph.
+- **A `PASSES` verdict means a model has a molecular representation and
+  nothing more.** The positive control in notebook 18 has random weights, has
+  never been trained, and passes every probe.
+
+---
+
 ## The other half
 
 This repository was split out of a larger one. The mechanistic half —
