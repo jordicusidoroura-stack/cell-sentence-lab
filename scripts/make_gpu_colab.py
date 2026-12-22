@@ -213,7 +213,21 @@ rho, pv = spearmanr([f["conc"] for f in files], [f["total"] for f in files])
 iguals = len({f["primers"] for f in files}) == 1
 print(f"\\nSpearman rho = {rho:.3f} (p = {pv:.3f})")
 print(f"conjunts identics a tot el rang? {iguals}")
-print("ABANDONAR la hipotesi de dosi" if abs(rho) < 0.3 else "la dosi sobreviu a aquest compost")
+# |rho| sol ignora el signe i la significacio. Un rho negatiu vol dir mes
+# farmac i MENYS gens canviats, que no es una dosi-resposta que sobreviu
+# sino una dosi-resposta invertida.
+spread = (max(t for t in [f["total"] for f in files]) -
+          min(f["total"] for f in files)) / (sum(f["total"] for f in files)/len(files))
+if pv >= 0.05:
+    print(f"NO SEPARABLE DEL SOROLL: p = {pv:.3f} amb n = {len(files)}. Els recomptes")
+    print(f"cobreixen el {spread:.1%} de la seva mitjana a tot el rang.")
+elif rho < 0:
+    print(f"INVERTIDA: rho = {rho:.3f}. Mes farmac, menys gens. Sigui el que sigui")
+    print("que fa el model amb el numero, no es dosi-resposta.")
+elif abs(rho) < 0.3:
+    print("ABANDONAR: cap relacio monotona amb la dosi.")
+else:
+    print("la dosi sobreviu a aquest compost")
 print("===== COPIA DES D'AQUI =====")
 print(f"06 | rho={rho:.3f} p={pv:.3f} identics={iguals} | " +
       " ".join(f"{f['conc']}:{f['total']}" for f in files))

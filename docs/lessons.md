@@ -630,3 +630,41 @@ battery is worth: it asks whether a model reads molecules, and reading
 molecules correctly is not the same as being right about what they do.
 *(Found by a reader asking "is it right now?" of an output that was right and
 incomplete.)*
+
+## 29. A verdict keyed on the size of a correlation, ignoring its sign
+
+Notebook 06 tested dose with `abs(rho) < 0.3 -> ABANDON`, else "the assumption
+survives". The measured run returned rho = -0.727 and the notebook printed that
+the assumption survives.
+
+It does not. A negative correlation means more drug gives fewer changed genes.
+That is not a dose-response holding up, it is a dose-response inverted, and the
+test could not tell the two apart because it threw the sign away before looking.
+The p was 0.064 with n = 7, so the trend was not separable from noise either,
+and the counts spanned 9.5% of their mean across a 5000-fold concentration
+range: flat, with a slight backwards tilt.
+
+A threshold on a magnitude answers "is there a relation". It does not answer "is
+it the relation I predicted", and a pre-registered prediction that does not
+state the direction is not pre-registered.
+
+## 30. Five points, one of them doing all the work
+
+The same run gave Jaccard against text overlap at Pearson r = +0.942, p = 0.016,
+across five compound arms. Reported as it stands that reads as the finding of
+the project: output similarity tracks text.
+
+Leaving one arm out at a time: without `pharmacophore_removed` the correlation
+falls to +0.557, p = 0.443. One arm, far out along the text axis, carries it.
+The Tanimoto correlation behaves the same way, falling to -0.103 without that
+same arm. With five points, neither number is a result.
+
+What survives needs no fit and no n. The same molecule rewritten, Tanimoto
+1.000, scored 0.024. A different molecule with a functional group removed,
+Tanimoto 0.827, scored 0.138. The arm with the higher structural identity gave
+the less similar output, and the rewritten molecule landed exactly on the score
+of a different drug (0.024). That is one comparison between two measurements
+against a shared floor, and no model of the data stands behind it.
+
+Report the ordering. The correlation was the more impressive number and the
+weaker evidence.
