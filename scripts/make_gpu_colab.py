@@ -271,7 +271,11 @@ poso als quaderns del repositori, amb la data i la GPU.
 
 Si alguna secció peta per memòria, baixa `TOP_K` a 100 a la cel·la de càrrega i
 torna a executar **només** aquella secció: el model ja està carregat i no cal
-tornar a esperar."""
+tornar a esperar.
+
+Això val mentre no toquis l'entorn. **Si canvies el tipus d'entorn, executa-ho
+tot des de dalt**: el canvi reinicia la màquina, s'emporta el paquet instal·lat
+i buida el model de la memòria."""
 
 
 def main(wheel: pathlib.Path, dest: pathlib.Path) -> None:
