@@ -308,6 +308,22 @@ class BatteryReport:
         return bool(scores) and max(scores) < self.floor
 
     @property
+    def correlation_is_fragile(self) -> bool:
+        """Does `reads_characters` rest on too few pairs to be trusted?
+
+        It compares two Pearson correlations, each computed over the non-floor
+        pairs: with the six-pair default that is five points apiece. Measured,
+        the text correlation swung from +0.343 to +0.995 depending on which
+        single pair was left out. A boolean printed from that reads as a
+        finding and is not one, so the report says so wherever it prints it.
+
+        Pooling runs fixes it: across two prompt sets, each scored against its
+        own floor, the text correlation held at +0.652 with a worst
+        leave-one-out of +0.629. One battery is not enough on its own.
+        """
+        return len([p for p in self.results if p.pair.probe != "floor"]) < 8
+
+    @property
     def floor_is_degenerate(self) -> bool:
         """Did the floor pair come back perfect, leaving no scale?
 
@@ -444,6 +460,10 @@ def format_report(report: BatteryReport) -> str:
         f"invariant (same molecule answered the same): {report.is_invariant}",
         f"discriminates (different molecules differ):  {report.discriminates}",
         f"text explains more than structure:           {report.reads_characters}",
+        ("" if not report.correlation_is_fragile else
+         "  ^ this one compares two correlations over %d pairs each. Leaving one\n"
+         "    pair out swings it: treat it as a hint and pool runs before\n"
+         "    reporting it." % len([p for p in report.results if p.pair.probe != "floor"])),
         "",
         f"VERDICT: {report.verdict}",
     ]
